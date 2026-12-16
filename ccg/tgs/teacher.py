@@ -28,11 +28,15 @@ class Teacher:
 
 def refresh(teacher,generator,seen,screen):
     generator.counts.clear()  # family round-robin restarts at each refresh
-    ids,probs=teacher.allocate();rows,gen=generator.generate(ids,seen)
+    # Finite structural support: unique within the current pool, never exclude
+    # previously sampled training maps forever. Permanent held-out exclusion
+    # remains immutable, including across both stages and resume.
+    pool_seen=set(seen)
+    ids,probs=teacher.allocate();rows,gen=generator.generate(ids,pool_seen)
     wins,steps=screen(rows,0);stats=[gen]
     if teacher.method=='two_stage':
         second,probs=teacher.allocate(ids,wins)
-        rest,gen=generator.generate(second,seen)
+        rest,gen=generator.generate(second,pool_seen)
         second_wins,extra=screen(rest,240)
         ids+=second;rows+=rest;wins=list(wins)+list(second_wins);steps+=extra;stats.append(gen)
         order=teacher.shuffle(2000)

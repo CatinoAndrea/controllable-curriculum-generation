@@ -78,3 +78,17 @@ python tests/smoke_generator.py
 ```
 
 Use GPU smoke tests for real training validation. Tests and generated outputs remain separate from publication experiments.
+
+
+## Frozen paper campaign
+
+```bash
+python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper --plan-only
+python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper
+```
+
+The paper protocol has nine configurations and five seeds (45 independent trainings), sharing the five SFL reference runs across Learning Bands and G12 comparisons. A clean Git commit is required. The campaign validates three freshly generated datasets, trains each run with its comparison's primary 100k-level dataset, and evaluates all seven saved policy milestones on the other 100k-level dataset and on the canonical eight 13x13 JaxUED prefab maps (1,000 episodes per map in each pass). The prefab benchmark is not the larger variable-size DCD/Minimax suite. The fixed eight-map benchmark is summarized by macro and per-map success; do not interpret its lower tail as population CVaR.
+
+All external evaluation costs are kept distinct from required training interactions. The primary training wall time includes its own diagnostic evaluation and confirmation passes. Restart the same command to continue from durable snapshots and skip validated completed evaluations. The paper analysis exports all checkpoint results on all three distributions, paired group summaries, target allocation, curriculum metrics and prefab-level success. For interim analysis, run `python -m ccg.paper_analysis --campaign artifacts/runs/paper`.
+
+The runtime queue and live monitoring dashboard are not research dependencies. The campaign is reproducible with the CLI and frozen YAML alone.

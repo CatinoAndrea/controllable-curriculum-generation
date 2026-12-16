@@ -42,6 +42,16 @@ def tgs(count,seed,workers):
     order=np.random.default_rng(seed+999).permutation(count)
     return [rows[int(i)] for i in order],np.asarray(ids,np.int16)[order],np.asarray(families,dtype='U32')[order]
 
+PREFABS=('SixteenRooms','SixteenRooms2','Labyrinth','LabyrinthFlipped','Labyrinth2','StandardMaze','StandardMaze2','StandardMaze3')
+
+def prefabs():
+    """The eight canonical 13x13 JaxUED prefabs, not the larger DCD suite."""
+    from jaxued.environments.maze import Level
+    from ccg.core.levels import unpack
+    rows=unpack(Level.load_prefabs(PREFABS))
+    if len(rows)!=8 or not all(solvable(r) for r in rows):raise ValueError('Invalid canonical prefab set')
+    return rows,np.arange(8,dtype=np.int16),np.asarray(PREFABS,dtype='U32')
+
 def save(output,distribution,seed,rows,ids,families):
     output=Path(output)
     if output.exists():raise FileExistsError(output)
@@ -50,7 +60,7 @@ def save(output,distribution,seed,rows,ids,families):
     file=output/'levels.npz'
     np.savez_compressed(file,**arrays,action_id=ids,generator_family=families)
     info=dict(distribution=distribution,count=len(rows),seed=seed,sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
-              dimensions=[13,13],solvable=True,topology_unique=distribution=='tgs')
+              dimensions=[13,13],solvable=True,topology_unique=len({topology(r) for r in rows})==len(rows))
     (output/'manifest.json').write_text(json.dumps(info,indent=2)+'\n')
     return info
 
@@ -64,13 +74,17 @@ def load(directory):
     return rows,ids,meta
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--distribution',choices=('sfl','tgs'),required=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--distribution',choices=('sfl','tgs','jaxued8'),required=True)
     p.add_argument('--count',type=int,default=100000);p.add_argument('--seed',type=int,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--workers',type=int,default=4);a=p.parse_args()
     if a.count<1 or not 0<=a.seed<2**32:raise ValueError("Invalid count/seed")
     if a.distribution=='sfl':
         from ccg.core.determinism import configure
         configure();rows,ids,families=sfl(a.count,a.seed)
-    else:rows,ids,families=tgs(a.count,a.seed,a.workers)
+    elif a.distribution=='tgs':rows,ids,families=tgs(a.count,a.seed,a.workers)
+    else:
+        if a.count!=8:raise ValueError('JaxUED prefab set has exactly eight levels; use --count 8')
+        from ccg.core.determinism import configure
+        configure();rows,ids,families=prefabs()
     print(json.dumps(save(a.output,a.distribution,a.seed,rows,ids,families),indent=2))
 if __name__=='__main__':main()

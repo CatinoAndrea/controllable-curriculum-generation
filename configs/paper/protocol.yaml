@@ -1,0 +1,66 @@
+name: ccg_paper_v1
+seeds: [0, 1, 2, 3, 4]
+total_steps: 300000000
+checkpoint_interval: 50000000
+generator_workers: 4
+actor_batch: 2560
+datasets:
+  sfl:
+    count: 100000
+    seed: 94094
+    episodes: 10
+  tgs:
+    count: 100000
+    seed: 20261129
+    episodes: 10
+  jaxued8:
+    count: 8
+    seed: 20261216
+    episodes: 1000
+methods:
+  - name: sfl
+    label: sfl
+    primary: sfl
+  - name: learning_bands
+    label: bands_f_max
+    primary: sfl
+    allocation: [0.15, 0.70, 0.15]
+    limit_target: 0.3
+    replay_ranking: F_MAX
+  - name: g12
+    label: g12
+    primary: sfl
+  - name: uniform
+    label: uniform
+    primary: tgs
+  - name: two_stage
+    label: two_stage
+    primary: tgs
+  - name: learning_bands
+    label: bands_delta_l
+    primary: sfl
+    allocation: [0.15, 0.70, 0.15]
+    limit_target: 0.3
+    replay_ranking: DELTA_L
+  - name: learning_bands
+    label: bands_current_l
+    primary: sfl
+    allocation: [0.15, 0.70, 0.15]
+    limit_target: 0.3
+    replay_ranking: CURRENT_L
+  - name: learning_bands
+    label: bands_limit_only
+    primary: sfl
+    allocation: [0.15, 0.85, 0.0]
+    limit_target: 0.3
+    replay_ranking: F_MAX
+  - name: learning_bands
+    label: bands_replay_only
+    primary: sfl
+    allocation: [0.0, 0.85, 0.15]
+    limit_target: 0.3
+    replay_ranking: F_MAX
+groups:
+  Learning Bands: [sfl, bands_f_max, bands_delta_l, bands_current_l, bands_limit_only, bands_replay_only]
+  G12: [sfl, g12]
+  TGS: [uniform, two_stage]

@@ -40,7 +40,7 @@ def run(config,out,resume=False,stop_after_refreshes=0):
     from ccg.generation.g12 import mutate
     from ccg.generation.procedural.generator import Generator
     from ccg.tgs.teacher import Teacher,refresh
-    from ccg.evaluation.datasets import load
+    from ccg.evaluation.datasets import load,prefabs
     from ccg.evaluation.metrics import evaluate
     from contextlib import nullcontext
     method=config['method'];seed=config['seed'];updates=config['updates'];freq=config['refresh']
@@ -52,6 +52,7 @@ def run(config,out,resume=False,stop_after_refreshes=0):
             for d in ('checkpoints','metrics','audits'):(out/d).mkdir()
         dataset=load(config['heldout']) if config['heldout'] else None
         seen={topology(r) for r in dataset[0]} if dataset else set()
+        if is_tgs:seen.update(topology(r) for r in prefabs()[0])
         manifest=create(config,dataset[2] if dataset else None,jax.devices())
         contract=hashlib.sha256(json.dumps({k:manifest[k] for k in ('schema','config','dataset','source_hashes','versions','determinism')},sort_keys=True,separators=(',',':')).encode()).hexdigest()
         if resume:
