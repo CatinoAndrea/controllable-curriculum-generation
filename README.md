@@ -1,4 +1,4 @@
-# Learnability-guided curriculum design for robust reinforcement learning
+# Controllable Curriculum Generation for Reinforcement Learning through Learnability-Based Environment Design
 
 A research codebase for **adaptive, automatic curricula** in partially observable MiniGrid Maze. The goal is to improve the generalization and lower-tail robustness of RL agents through Unsupervised Environment Design (UED).
 
@@ -44,8 +44,8 @@ All generated datasets, checkpoints, model weights, training logs and result fil
 Build the pinned GPU environment from the repository root:
 
 ```bash
-docker build -t ued-curricula:local .
-docker run --rm -it --gpus all --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" -w /repo ued-curricula:local bash
+docker build -t controllable-curriculum-generation:local .
+docker run --rm -it --gpus all --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" -w /repo controllable-curriculum-generation:local bash
 ```
 
 Generate a held-out dataset and run a baseline:
