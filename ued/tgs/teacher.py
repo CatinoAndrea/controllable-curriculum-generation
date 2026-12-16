@@ -1,0 +1,45 @@
+"""The two retained structural allocation methods, no additional variants."""
+import random
+import numpy as np
+from ued.generation.procedural.targets import actions
+
+def prior():
+    group=np.array([a['metric_id'] for a in actions()])
+    return np.array([1/(5*np.count_nonzero(group==g)) for g in group])
+
+class Teacher:
+    def __init__(self,method,seed):
+        if method not in ('two_stage','uniform'):raise ValueError(method)
+        self.method=method;self.rng=random.Random(seed);self.shuffle_rng=random.Random(seed+1_000_003)
+    def allocate(self,ids=None,successes=None):
+        q=prior()
+        if self.method=='uniform':
+            return self.rng.choices(range(48),weights=q,k=2000),q.tolist()
+        if ids is None:
+            first=[i for i in range(48) for _ in range(5)];self.shuffle_rng.shuffle(first)
+            return first,None
+        ids=np.asarray(ids);wins=np.asarray(successes)
+        if ids.shape!=(240,) or wins.shape!=(240,) or not np.all(np.bincount(ids,minlength=48)==5) or np.any((wins<0)|(wins>10)):raise ValueError("Expected 5 screens per target")
+        util=np.bincount(ids,weights=wins*(10-wins)/100,minlength=48)/5
+        w=q*util;probs=.85*w/w.sum()+.15*q if w.sum()>0 else q
+        return self.rng.choices(range(48),weights=probs,k=1760),probs.tolist()
+    def shuffle(self,n):
+        ids=list(range(n));self.shuffle_rng.shuffle(ids);return ids
+
+def refresh(teacher,generator,seen,screen):
+    generator.counts.clear()  # family round-robin restarts at each refresh
+    ids,probs=teacher.allocate();rows,gen=generator.generate(ids,seen)
+    wins,steps=screen(rows,0);stats=[gen]
+    if teacher.method=='two_stage':
+        second,probs=teacher.allocate(ids,wins)
+        rest,gen=generator.generate(second,seen)
+        second_wins,extra=screen(rest,240)
+        ids+=second;rows+=rest;wins=list(wins)+list(second_wins);steps+=extra;stats.append(gen)
+        order=teacher.shuffle(2000)
+        ids=[ids[i] for i in order];rows=[rows[i] for i in order];wins=[wins[i] for i in order]
+    k=np.asarray(wins,dtype=np.int32)
+    if k.shape!=(2000,) or np.any((k<0)|(k>10)):raise ValueError("Invalid screen counts")
+    selected=np.argsort(-k*(10-k),kind='stable')[:256]
+    return [rows[i] for i in selected],dict(target_probabilities=probs,candidate_target_counts=np.bincount(ids,minlength=48).tolist(),
+         selected_target_counts=np.bincount(np.asarray(ids)[selected],minlength=48).tolist(),mean_L=float(np.mean(k[selected]*(10-k[selected])/100)),
+         screen_steps=steps,screen_requested_episodes=20000,generation=stats)

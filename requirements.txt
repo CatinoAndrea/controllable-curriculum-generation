@@ -1,0 +1,13 @@
+# GPU JAX/JAXlib supplied by NVIDIA JAX 23.10 (see Dockerfile).
+numpy==1.26.1
+flax==0.7.4
+optax==0.1.7
+chex==0.1.84
+distrax==0.1.5
+safetensors==0.8.0
+gymnax==0.0.9
+tensorflow-probability==0.25.0
+orbax-checkpoint==0.4.1
+scipy==1.11.3
+numba==0.61.2
+llvmlite==0.44.0
