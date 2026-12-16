@@ -2,13 +2,13 @@
 import argparse,hashlib,json
 from pathlib import Path
 import numpy as np
-from ued.core.levels import from_board,solvable,topology,FIELDS
-from ued.generation.procedural.targets import actions
+from ccg.core.levels import from_board,solvable,topology,FIELDS
+from ccg.generation.procedural.targets import actions
 
 def sfl(count,seed):
     import jax
     from jaxued.environments.maze import make_level_generator
-    from ued.core.levels import unpack
+    from ccg.core.levels import unpack
     gen=jax.jit(jax.vmap(make_level_generator(13,13,60)))
     key=jax.random.PRNGKey(seed);rows=[]
     while len(rows)<count:
@@ -20,7 +20,7 @@ def sfl(count,seed):
     return rows,np.full(count,-1,np.int16),np.full(count,'random',dtype='U32')
 
 def tgs(count,seed,workers):
-    from ued.generation.procedural.generator import Generator
+    from ccg.generation.procedural.generator import Generator
     if count<85 or count%5:raise ValueError("TGS dataset requires equal group quotas, at least 85 levels")
     catalog=actions();seen=set();rows=[];ids=[];families=[]
     with Generator(seed,workers) as gen:
@@ -58,7 +58,8 @@ def load(directory):
     directory=Path(directory);meta=json.loads((directory/'manifest.json').read_text());file=directory/'levels.npz'
     if hashlib.sha256(file.read_bytes()).hexdigest()!=meta['sha256']:raise ValueError("Dataset hash mismatch")
     with np.load(file,allow_pickle=False) as z:
-        rows=[{k:z[k][i].tolist() for k in FIELDS} for i in range(meta['count'])]
+        arrays={k:z[k] for k in FIELDS}
+        rows=[{k:arrays[k][i].tolist() for k in FIELDS} for i in range(meta['count'])]
         ids=z['action_id'].copy()
     return rows,ids,meta
 
@@ -68,7 +69,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);p.add_argument('--workers',type=int,default=4);a=p.parse_args()
     if a.count<1 or not 0<=a.seed<2**32:raise ValueError("Invalid count/seed")
     if a.distribution=='sfl':
-        from ued.core.determinism import configure
+        from ccg.core.determinism import configure
         configure();rows,ids,families=sfl(a.count,a.seed)
     else:rows,ids,families=tgs(a.count,a.seed,a.workers)
     print(json.dumps(save(a.output,a.distribution,a.seed,rows,ids,families),indent=2))

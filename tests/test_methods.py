@@ -1,12 +1,12 @@
 import unittest
 import numpy as np
-from ued.core.utility import learnability,unbiased_learnability,lower_tail,empirical_cvar
-from ued.curation.learning_bands import Bands,Replay,rank_replay,select
-from ued.curation.sfl import select as sfl
-from ued.generation.procedural.targets import actions
-from ued.tgs.teacher import Teacher,prior
-from ued.generation.g12 import mutate
-from ued.core.levels import identity,solvable
+from ccg.core.utility import learnability,unbiased_learnability,lower_tail,empirical_cvar
+from ccg.curation.learning_bands import Bands,Replay,rank_replay,select
+from ccg.curation.sfl import select as sfl
+from ccg.generation.procedural.targets import actions
+from ccg.tgs.teacher import Teacher,prior
+from ccg.generation.g12 import mutate
+from ccg.core.levels import identity,solvable
 
 class Methods(unittest.TestCase):
     def test_utility(self):

@@ -15,7 +15,7 @@ We retain the success-based utility from Sampling for Learnability (SFL), `L(p)=
 
 ## Repository
 ```text
-ued/
+ccg/
   core/                   # Level schema, utility, recurrent PPO, rollout kernels
   curation/               # SFL and one configurable Learning Bands implementation
   generation/
@@ -23,7 +23,11 @@ ued/
     procedural/           # Fixed five-property, 48-target structural generator
   tgs/                    # Two Stage and Uniform target allocation
   evaluation/             # One dataset generator and one policy evaluator
+  utils/                  # Atomic checkpoints, resume, budgets and manifests
   train.py                # Unified training entry point
+  experiment.py           # Sequential multi-method/seed runner
+  analyze.py              # Statistical analysis and static plots
+configs/examples/         # Ready-to-edit experiment YAML files
 docs/
   research.md             # Questions, design rationale, protocol and limitations
   usage.md                # Reproduction commands and outputs
@@ -33,6 +37,7 @@ artifacts/
   models/
   checkpoints/
   datasets/
+  runs/
   results/
 vendor/jaxued/             # Minimal licensed environment dependency
 ```
@@ -51,11 +56,20 @@ docker run --rm -it --gpus all --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:
 Generate a held-out dataset and run a baseline:
 
 ```bash
-python -m ued.evaluation.datasets --distribution sfl --count 100000 --seed 94094 --output artifacts/datasets/sfl100k
-python -m ued.train --method sfl --seed 0 --heldout artifacts/datasets/sfl100k --output artifacts/results/sfl/seed0
+python -m ccg.evaluation.datasets --distribution sfl --count 100000 --seed 94094 --output artifacts/datasets/sfl100k
+python -m ccg.train --method sfl --seed 0 --heldout artifacts/datasets/sfl100k --output artifacts/runs/sfl/seed0
 ```
 
-Run `python -m ued.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol and [validation status](docs/results.md) before treating output as publication-ready.
+The Python package is named **CCG** (Controllable Curriculum Generation), not UED. For a multi-seed comparison, use:
+
+```bash
+python -m ccg.experiment --config configs/examples/g12_comparison.yaml
+python -m ccg.analyze --experiment artifacts/runs/g12_comparison
+```
+
+Resume a single interrupted training with `python -m ccg.train --resume PATH`, or rerun the same experiment YAML to resume an interrupted queue.
+
+Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol and [validation status](docs/results.md) before treating output as publication-ready.
 
 ## Attribution
 

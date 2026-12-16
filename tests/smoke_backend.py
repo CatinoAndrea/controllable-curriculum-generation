@@ -1,12 +1,12 @@
 """Small backend smoke test; no full experiment or permanent artifacts."""
-from ued.core.determinism import configure
+from ccg.core.determinism import configure
 configure()
 import jax
 import jax.numpy as jnp
 import numpy as np
-from ued.core.ppo import setup
-from ued.core.levels import pack,unpack
-from ued.core.rollouts import EpisodeScorer,make_sfl_scorer
+from ccg.core.ppo import setup
+from ccg.core.levels import pack,unpack
+from ccg.core.rollouts import EpisodeScorer,make_sfl_scorer
 from jaxued.environments.maze import make_level_generator
 ts,block=setup(0,4577,0.)
 rows=unpack(jax.vmap(make_level_generator(13,13,60))(jax.random.split(jax.random.PRNGKey(1),2)))

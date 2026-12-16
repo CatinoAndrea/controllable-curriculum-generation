@@ -2,11 +2,11 @@
 from pathlib import Path
 import tempfile
 import numpy as np
-from ued.generation.procedural.generator import Generator
-from ued.generation.procedural.targets import actions
-from ued.generation.procedural.metrics import matches,connected_components_and_metrics,bfs
-from ued.core.levels import from_board,solvable,topology
-from ued.evaluation.datasets import save,load,tgs
+from ccg.generation.procedural.generator import Generator
+from ccg.generation.procedural.targets import actions
+from ccg.generation.procedural.metrics import matches,connected_components_and_metrics,bfs
+from ccg.core.levels import from_board,solvable,topology
+from ccg.evaluation.datasets import save,load,tgs
 catalog=actions()
 with Generator(2026,1) as gen:
     rows,stats=gen.generate(range(48),set())

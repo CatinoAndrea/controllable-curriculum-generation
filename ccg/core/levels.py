@@ -24,7 +24,7 @@ def unpack(levels):
     return [{k:v[i].tolist() for k,v in fields.items()} for i in range(len(fields['agent_dir']))]
 
 def solvable(row):
-    from ued.generation.bitboard import wall_bits,reachable
+    from ccg.generation.bitboard import wall_bits,reachable
     a,b=row['agent_pos'];x,y=row['goal_pos']
     if not all(0<=v<13 for v in (a,b,x,y)):return False
     return reachable(wall_bits(row['wall_map']),1<<(b*13+a),1<<(y*13+x))

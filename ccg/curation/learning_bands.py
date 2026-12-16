@@ -1,7 +1,7 @@
 """One Learning Bands implementation, with explicit overlap and replay semantics."""
 from dataclasses import dataclass
 import numpy as np
-from ued.core.utility import learnability
+from ccg.core.utility import learnability
 
 RANKINGS=("F_MAX","DELTA_L","CURRENT_L")
 
@@ -51,11 +51,14 @@ class Replay:
             current=np.asarray(current,dtype=np.float32);interaction_steps+=steps
             good=np.flatnonzero(np.isfinite(current)&((self.p[take]-current)>np.float32(.05)))
             ids.extend(take[good]);scores.extend(current[good]);evaluated+=len(take);chunks+=1
+        forgetting=None
         if ids:
             ids=np.asarray(ids);scores=np.asarray(scores)
             rank=rank_replay(self.p[ids],scores,ids,method)[:count]
-            selected=[self.rows[int(ids[i])] for i in rank];scores=scores[rank].tolist()
-        return selected,scores,dict(replay_evaluated=evaluated,replay_steps=interaction_steps,replay_real=len(selected))
+            selected=[self.rows[int(ids[i])] for i in rank]
+            forgetting=float(np.mean(self.p[ids[rank]]-scores[rank])) if len(rank) else None
+            scores=scores[rank].tolist()
+        return selected,scores,dict(replay_evaluated=evaluated,replay_steps=interaction_steps,replay_real=len(selected),replay_mean_forgetting=forgetting)
 
 def select(rows,p,bands,memory,evaluate_replay,rng,count=1000):
     p=np.asarray(p,dtype=np.float32)
@@ -75,5 +78,5 @@ def select(rows,p,bands,memory,evaluate_replay,rng,count=1000):
     if nc:memory.admit(rows,p)
     assert len(chosen)==len(rates)==count
     return chosen,dict(info,limit_count=nl,learning_count=nn,consolidation_count=nc,replay_fallback=short,
-                       mean_L=float(learnability(rates).mean()),pool_frontier=int(((p>=.4)&(p<=.6)).sum()),
+                       mean_L=float(learnability(rates).mean()),frontier_fraction=float(np.mean((rates>=.4)&(rates<=.6))),pool_frontier=int(((p>=.4)&(p<=.6)).sum()),
                        buffer_size=len(memory.rows))

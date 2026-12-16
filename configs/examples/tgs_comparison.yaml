@@ -1,0 +1,8 @@
+name: tgs_comparison
+seeds: [0, 1, 2, 3, 4]
+total_steps: 300000000
+checkpoint_interval: 50000000
+heldout: artifacts/datasets/tgs100k
+methods:
+  - name: uniform
+  - name: two_stage

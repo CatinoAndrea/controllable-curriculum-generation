@@ -5,7 +5,7 @@ Equivalent to extend/edit_sequence masking endpoints, border and used cells, the
 choice(len(cells), edits_per_stage, replace=False); validity checked after every flip.
 """
 from copy import deepcopy
-from ued.core.levels import identity as identity_record
+from ccg.core.levels import identity as identity_record
 from .bitboard import wall_bits, reachable
 
 

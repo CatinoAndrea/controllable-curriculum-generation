@@ -1,7 +1,7 @@
 """The two retained structural allocation methods, no additional variants."""
 import random
 import numpy as np
-from ued.generation.procedural.targets import actions
+from ccg.generation.procedural.targets import actions
 
 def prior():
     group=np.array([a['metric_id'] for a in actions()])
@@ -40,6 +40,9 @@ def refresh(teacher,generator,seen,screen):
     k=np.asarray(wins,dtype=np.int32)
     if k.shape!=(2000,) or np.any((k<0)|(k>10)):raise ValueError("Invalid screen counts")
     selected=np.argsort(-k*(10-k),kind='stable')[:256]
-    return [rows[i] for i in selected],dict(target_probabilities=probs,candidate_target_counts=np.bincount(ids,minlength=48).tolist(),
+    ids_array=np.asarray(ids);util=k*(10-k)/100
+    counts=np.bincount(ids_array,minlength=48)
+    sums=np.bincount(ids_array,weights=util,minlength=48)
+    return [rows[i] for i in selected],dict(target_mean_L=[float(sums[i]/counts[i]) if counts[i] else None for i in range(48)],frontier_fraction=float(np.mean((k[selected]>=4)&(k[selected]<=6))),target_probabilities=probs,candidate_target_counts=np.bincount(ids,minlength=48).tolist(),
          selected_target_counts=np.bincount(np.asarray(ids)[selected],minlength=48).tolist(),mean_L=float(np.mean(k[selected]*(10-k[selected])/100)),
          screen_steps=steps,screen_requested_episodes=20000,generation=stats)

@@ -1,7 +1,7 @@
 """Two-stage persistent G12 editing; batch independent source searches by stage."""
 import numpy as np
-from ued.core.levels import identity
-from ued.core.utility import unbiased_learnability
+from ccg.core.levels import identity
+from ccg.core.utility import unbiased_learnability
 from .search import descendants_iter
 from collections import Counter
 

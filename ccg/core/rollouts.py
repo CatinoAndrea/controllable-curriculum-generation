@@ -135,7 +135,8 @@ class EpisodeScorer:
         for offset in range(0,len(requests),batch):
             chunk=requests[offset:offset+batch];real=len(chunk)
             padded=chunk+[chunk[-1]]*(batch-real)
-            words=np.array([[domain,cycle,i]+[int(identity(r)[k:k+8],16) for k in range(0,64,8)] for r,i,_ in padded],np.uint32)
+            hashes=[identity(r) for r,_,_ in padded]
+            words=np.array([[domain,cycle,i]+[int(h[k:k+8],16) for k in range(0,64,8)] for (_,i,_),h in zip(padded,hashes)],np.uint32)
             keys=derive_keys(jnp.uint32(seed),jnp.asarray(words),n)
             wins,complete=map(np.asarray,self.kernels[n](params,keys,pack([r for r,_,_ in padded])))
             if not complete[:real].all():raise RuntimeError("Incomplete independent episodes")
