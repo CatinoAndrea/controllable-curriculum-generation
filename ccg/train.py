@@ -6,7 +6,7 @@ from ccg.utils.storage import atomic,write,append,read,lock,rollback
 from ccg.utils.checkpoints import UNIT,milestones,save_policy,commit,restore,decode_memory,tuple_tree
 from ccg.utils.manifest import create,validate
 from ccg.utils.interactions import Tracker
-METHODS=('sfl','learning_bands','g12','two_stage','uniform')
+METHODS=('sfl','learning_bands','g12','two_stage','two_stage_consolidation','uniform')
 
 def normalize(method,seed,updates=None,total_steps=None,checkpoint_interval=50000000,bands=None,
               limit_target=None,replay_ranking=None,generator_workers=4,heldout=None,actor_batch=2560):
@@ -18,12 +18,12 @@ def normalize(method,seed,updates=None,total_steps=None,checkpoint_interval=5000
     if method!='learning_bands' and any(v is not None for v in (bands,limit_target,replay_ranking)):raise ValueError('Bands settings apply only to Learning Bands')
     from ccg.curation.learning_bands import Bands
     b=Bands(*(bands or [.15,.70,.15]),limit_target=.3 if limit_target is None else limit_target,replay_ranking=replay_ranking or 'F_MAX')
-    is_tgs=method in ('two_stage','uniform')
+    is_tgs=method in ('two_stage','two_stage_consolidation','uniform')
     return dict(method=method,seed=seed,updates=updates,requested_steps=requested,checkpoint_interval=int(checkpoint_interval),
         bands=b.__dict__ if method=='learning_bands' else None,generator_workers=generator_workers,
         heldout=str(Path(heldout).resolve()) if heldout else None,actor_batch=actor_batch,refresh=10 if is_tgs else 100,
         entropy=.005 if is_tgs else 0.,ppo=dict(actors=256,rollout=256,epochs=4,minibatches=4,lr=.00025,gamma=.99,gae_lambda=.95,clip=.04,vf_coef=.5,max_grad_norm=.5),
-        curriculum=dict(pool=2000 if is_tgs else 25000,selected=256 if is_tgs else 1000,exploration_per_target=5 if method=='two_stage' else None,
+        curriculum=dict(pool=2000 if is_tgs else 25000,selected=256 if is_tgs else 1000,exploration_per_target=5 if method in ('two_stage','two_stage_consolidation') else None,
                         random_actors=0 if is_tgs else 128,screen_episodes=10 if is_tgs or method=='g12' else None))
 
 def run(config,out,resume=False,stop_after_refreshes=0):
@@ -40,11 +40,12 @@ def run(config,out,resume=False,stop_after_refreshes=0):
     from ccg.generation.g12 import mutate
     from ccg.generation.procedural.generator import Generator
     from ccg.tgs.teacher import Teacher,refresh
+    from ccg.tgs.consolidation import curate
     from ccg.evaluation.datasets import load,prefabs
     from ccg.evaluation.metrics import evaluate
     from contextlib import nullcontext
     method=config['method'];seed=config['seed'];updates=config['updates'];freq=config['refresh']
-    is_tgs=method in ('two_stage','uniform');bands=Bands(**config['bands']) if config['bands'] else None
+    is_tgs=method in ('two_stage','two_stage_consolidation','uniform');bands=Bands(**config['bands']) if config['bands'] else None
     out=Path(out).resolve()
     if not resume:out.mkdir(parents=True,exist_ok=False)
     with lock(out/'run.lock'):
@@ -117,9 +118,20 @@ def run(config,out,resume=False,stop_after_refreshes=0):
                             wins,steps=episode.score(state.params,req,seed,30,cycle)
                         tracker.add('structural_screen',len(req)*2500,steps)
                         return wins,steps
-                    selected,info=refresh(teacher,generator,seen,screen)
-                    selected=[from_board(r) for r in selected]
-                    tracker.data['generation']['seconds']+=max(0.,time.perf_counter()-t-(tracker.data['structural_screen']['seconds']-before))
+                    replay_before=tracker.data['replay']['seconds']
+                    if method=='two_stage_consolidation':
+                        def replay(rows,chunk):
+                            req=[(r,i,10) for i,r in enumerate(rows)]
+                            with tracker.timer('replay'):
+                                wins,steps=episode.score(state.params,req,seed,31000+chunk,cycle)
+                            tracker.add('replay',len(req)*2500,steps)
+                            return np.asarray(wins,dtype=np.float32)/10,steps
+                        selected,info=refresh(teacher,generator,seen,screen,
+                            lambda rows,k:curate(rows,k,memory,replay,replay_rng))
+                    else:
+                        selected,info=refresh(teacher,generator,seen,screen)
+                        selected=[from_board(r) for r in selected]
+                    tracker.data['generation']['seconds']+=max(0.,time.perf_counter()-t-(tracker.data['structural_screen']['seconds']-before)-(tracker.data['replay']['seconds']-replay_before))
                 else:
                     with tracker.timer('pool'):rows,p,steps=scorer.fresh(state.params,key)
                     tracker.add('pool',steps)

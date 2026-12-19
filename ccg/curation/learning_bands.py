@@ -35,10 +35,10 @@ def rank_replay(old,current,ids,method):
 class Replay:
     """Append-only memory of selected formerly competent fresh levels."""
     def __init__(self):self.rows=[];self.p=np.empty(0,np.float32)
-    def admit(self,rows,p):
+    def admit(self,rows,p,max_admit=1000):
         p=np.asarray(p,dtype=np.float32)
         ids=np.flatnonzero(np.isfinite(p)&(p>=np.float32(.6))&(p<=np.float32(.95)))
-        ids=ids[np.argsort(np.abs(p[ids]-.8),kind='stable')[:1000]]
+        ids=ids[np.argsort(np.abs(p[ids]-.8),kind='stable')[:max_admit]]
         self.rows.extend(rows[int(i)] for i in ids);self.p=np.concatenate((self.p,p[ids]))
     def select(self,count,evaluate,rng,method):
         selected=[];scores=[];ids=[];evaluated=0;chunks=0;interaction_steps=0

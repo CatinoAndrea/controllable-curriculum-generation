@@ -25,7 +25,7 @@ def plan(spec,root):
         label=m['label'];primary=m['primary']
         if not re.fullmatch(r'[A-Za-z0-9_-]+',label) or label in labels:raise ValueError('Invalid label')
         labels.add(label)
-        if primary not in ('sfl','tgs') or (m['name'] in ('uniform','two_stage'))!=(primary=='tgs'):raise ValueError('Incorrect primary dataset')
+        if primary not in ('sfl','tgs') or (m['name'] in ('uniform','two_stage','two_stage_consolidation'))!=(primary=='tgs'):raise ValueError('Incorrect primary dataset')
         extra={k:m[k] for k in ('limit_target','replay_ranking') if k in m}
         if 'allocation' in m:extra['bands']=m['allocation']
         for seed in seeds:
