@@ -33,4 +33,16 @@ class Consolidation(unittest.TestCase):
         self.assertEqual(len(m.rows),512)
         self.assertEqual(info['replay_steps'],256*2500)
 
+
+    def test_current_l_priority(self):
+        board=np.zeros((13,13),int);board[0,0]=3;board[12,12]=4
+        row=dict(board=board,agent_dir=0)
+        rows=[row]*2000;k=np.array([5]*1000+[8]*750+[7]*250)
+        m=Replay();m.rows=list(range(100));m.p=np.full(100,.8,np.float32)
+        rng=np.random.default_rng(12)
+        _,replay,_,info=curate(rows,k,m,lambda rows,chunk:([.1 if i<50 else .5 for i in rows],len(rows)*2500),rng)
+        self.assertEqual(len(replay),38)
+        self.assertTrue(all(i>=50 for i in replay))
+        self.assertEqual(info['replay_ranking'],'CURRENT_L')
+
 if __name__=='__main__':unittest.main()
