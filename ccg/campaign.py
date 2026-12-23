@@ -49,7 +49,7 @@ def generate_datasets(root,p):
             tmp=path.with_name('.'+path.name+'.building')
             if tmp.exists():shutil.rmtree(tmp)
             subprocess.run([sys.executable,'-m','ccg.evaluation.datasets','--distribution',name,'--count',str(d['count']),
-                '--seed',str(d['seed']),'--workers','4','--output',str(tmp)],check=True)
+                '--seed',str(d['seed']),'--workers','4','--output',str(tmp)],check=True,env=dict(os.environ,CCG_GPU_MATH='frozen'))
             os.replace(tmp,path)
         state(root,'dataset_validation',dataset=name)
         meta=validate(path)
@@ -74,7 +74,7 @@ def evaluate_secondary(root,run,p,path,name):
     cmd=[sys.executable,'-m','ccg.evaluation.evaluate','--dataset',d['path'],'--output',str(tmp),'--episodes',str(d['episodes']),
          '--actor-batch',str(c['actor_batch'])]
     for label in sorted(expected):cmd+=['--model',f'{label}={path}/checkpoints/{label}.safetensors']
-    subprocess.run(cmd,check=True)
+    subprocess.run(cmd,check=True,env=dict(os.environ,CCG_GPU_MATH='frozen'))
     m=read(tmp/'metrics.json')
     if m['dataset']['sha256']!=d['sha256'] or set(m['models'])!=set(expected):raise ValueError('Incomplete external evaluation')
     os.replace(tmp,out)
@@ -89,7 +89,7 @@ def run_campaign(root,p):
     for i,r in enumerate(p['runs'],1):
         c=r['config'];path=runroot/r['label']/f"seed{r['seed']}"
         detail=dict(index=i,total=len(p['runs']),label=r['label'],seed=r['seed'])
-        was_complete=(path/'paper_complete.json').exists()
+        was_complete=(path/'campaign_complete.json').exists()
         state(root,'training',**detail)
         if path.exists():
             old=read(path/'manifest.json')
@@ -105,7 +105,7 @@ def run_campaign(root,p):
             if name==r['primary']:continue
             state(root,'evaluation',dataset=name,**detail)
             evaluate_secondary(root,r,p,path,name)
-        write(path/'paper_complete.json',dict(status='COMPLETED',timestamp=time.time(),datasets=list(p['datasets'])))
+        write(path/'campaign_complete.json',dict(status='COMPLETED',timestamp=time.time(),datasets=list(p['datasets'])))
         print('SKIP_VERIFIED' if was_complete else 'COMPLETE',i,r['label'],r['seed'],flush=True)
     state(root,'complete',total=len(p['runs']))
 

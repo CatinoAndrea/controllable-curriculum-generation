@@ -43,6 +43,8 @@ def collect(root):
         label,seed=r['label'],r['seed'];p=root/label/f'seed{seed}'
         if not (p/'exit.json').is_file() or read(p/'exit.json').get('status')!='COMPLETED':
             missing.append(dict(label=label,seed=seed));continue
+        if spec.get('groups') and not (p/'campaign_complete.json').is_file():
+            missing.append(dict(label=label,seed=seed));continue
         man=read(p/'manifest.json')
         if man['config']!=r['config']:raise ValueError(f'Run contract differs: {p}')
         ds=man['dataset']['sha256'] if man['dataset'] else 'none'

@@ -6,16 +6,13 @@
 Adapted from Sampling for Learnability / JaxUED; Apache-2.0, see LICENSE.
 Only the definitions required by these experiments are included.
 """
-from typing import Sequence, Tuple
+from typing import Sequence
 import numpy as np
 import jax
 import jax.numpy as jnp
 import flax.linen as nn
 from flax.linen.initializers import constant, orthogonal
-from flax.training.train_state import TrainState
 import distrax
-import chex
-from jaxued.environments.underspecified_env import EnvParams, EnvState, Observation, UnderspecifiedEnv
 from jaxued.linen import ResetRNN
 
 

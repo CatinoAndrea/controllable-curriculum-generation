@@ -6,7 +6,7 @@ import chex
 from flax import struct
 from gymnax.environments import spaces
 from jaxued.environments import UnderspecifiedEnv
-from .level import Level, prefabs
+from .level import Level
 
 class Actions(IntEnum):
     left = 0    # Turn left
