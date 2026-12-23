@@ -51,7 +51,7 @@ We investigate the transition from \emph{curating} experience to \emph{controlli
 \item \textbf{Adaptive supply and retention.} We introduce Two Stage, an allocation heuristic for the Teacher--Generator--Solver architecture, compare it with a budget-matched structural baseline, and test whether consolidation complements adaptive generation.
 \end{enumerate}
 
-The empirical study comprises 110 completed policy trainings from scratch, covering the baselines, ablations, and two consolidation rankings. Using the same two evaluation collections and seven policy checkpoints for every method, we study mean success, lower-tail robustness, learning curves and cost. The key finding is that the strongest interventions differ by design objective: local search improves the raw-family baseline's robustness, adaptive structural allocation improves over fixed structural allocation at matched cost, and replay offers large additional tail benefits at a substantially higher interaction budget. We report both nominal paired uncertainty and multiplicity-adjusted tests, and account for a change in GPU numerical settings during the campaign.
+The empirical study comprises 110 completed policy trainings from scratch, covering the baselines, ablations, and two consolidation rankings. Using the same two evaluation collections and seven policy checkpoints for every method, we study mean success, lower-tail robustness and cost. The key finding is that the strongest interventions differ by design objective: local search improves the raw-family baseline's robustness, adaptive structural allocation improves over fixed structural allocation at matched cost, and replay offers large additional tail benefits at a substantially higher interaction budget. We report both nominal paired uncertainty and multiplicity-adjusted tests, and account for a change in GPU numerical settings during the campaign.
 
 \section{Background and research framework}
 \subsection{Unsupervised environment design}
@@ -637,93 +637,6 @@ As a sensitivity check, all ten matched seed pairs favour G12 over SFL on SFL100
 The raw-family methods excel on SFL100k, while the structural methods are much stronger on TGS100k. Unconsolidated Two Stage has lower Worst 1\% than SFL on SFL100k (66.71\% versus 80.88\%), but higher on TGS100k (88.00\% versus 20.23\%). Consolidation largely closes the SFL100k robustness gap without sacrificing structural-family performance. The result suggests a useful complementarity of adaptive structural generation and revisitation rather than a universal improvement from structural generation alone. Since the two families differ in entropy regularisation, proposal mechanism, screening, and training actor distribution, cross-family comparisons characterise complete systems and cannot be attributed solely to the generator.
 
 \FloatBarrier
-\section{Learning dynamics and sample efficiency}
-\label{sec:efficiency}
-The final robustness attained at 300M PPO steps is not by itself a measure of sample efficiency. Figures~\ref{fig:learning_sfl} and \ref{fig:learning_tgs} plot the mean success and Worst 1\% at the seven observed checkpoints. The initial checkpoint precedes learning. Because per-level tail scores are noisy and may vary non-monotonically, the curves summarise the policy checkpoints rather than a continuously observed learning process.
-
-\begin{figure}[htbp]
-\centering\includegraphics[width=\linewidth]{figures/learning_sfl_family.pdf}
-\caption{Learning curves for SFL, Bands variants and G12 on the two evaluation collections. Lines connect trained-checkpoint means (50--300M); shaded regions for SFL, Bands Current-L and G12 show nominal 95\% seed-level confidence intervals. The initial checkpoint is included in AUC, but omitted here to expose post-initialisation differences.}
-\label{fig:learning_sfl}
-\end{figure}
-\begin{figure}[htbp]
-\centering\includegraphics[width=\linewidth]{figures/learning_tgs_family.pdf}
-\caption{Learning curves for Uniform, Two Stage and both consolidation rankings. Trained checkpoints (50--300M) are shown; shaded regions are nominal 95\% seed-level confidence intervals.}
-\label{fig:learning_tgs}
-\end{figure}
-
-\subsection{PPO-budget efficiency}
-For a metric $v$ measured at checkpoint positions $x_i$, we compute the normalised trapezoidal area
-\begin{equation}
- A_x(v)=\frac{1}{x_{\rm last}-x_0}
- \sum_{i=1}^{6}(x_i-x_{i-1})\frac{v_i+v_{i-1}}{2}.
- \label{eq:auc}
-\end{equation}
-With scores in percent, this lies in $[0,100]$. We compute it for each seed at actual executed PPO transition counts and then aggregate across seeds. This weights performance over the entire training curve, not only the final checkpoint. As a complementary threshold statistic, we report the median first observed checkpoint at mean success $\ge99\%$ among seeds that reach it, together with the number of successes out of ten. Runs not reaching the threshold are censored; interpolated crossing times are not claimed.
-
-\begin{table}[htbp]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Learning efficiency on SFL100k. Normalised AUC (means $\pm$ nominal 95\% CI half-width) for PPO-budget mean success (SR) and Worst 1\% (W1), and for mean success on a common executed non-held-out environment budget (Env). The latter's endpoint is interpolated at $B=2.599958272$B. The last column is the median first observed 99\% checkpoint among successful seeds (M PPO transitions; numerator out of 10).}
-\label{tab:eff_sfl}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Method & PPO SR & PPO W1 & Env SR & SR at $B$ & M (count)\\
-\midrule
-SFL & $91.04\pm0.21$ & $52.27\pm3.94$ & $90.73\pm0.21$ & $99.67\pm0.07$ & 150 (10/10) \\
-Bands F-max & $90.87\pm0.21$ & $51.33\pm4.58$ & $89.51\pm0.24$ & $99.58\pm0.10$ & 200 (10/10) \\
-Bands $\Delta L$ & $90.98\pm0.33$ & $53.04\pm4.72$ & $89.62\pm0.38$ & $99.62\pm0.11$ & 200 (10/10) \\
-Bands Current-L & $91.03\pm0.23$ & $54.99\pm3.64$ & $89.67\pm0.26$ & $99.68\pm0.08$ & 150 (10/10) \\
-Bands Limit-only & $90.94\pm0.19$ & $51.71\pm3.38$ & $90.63\pm0.19$ & $99.67\pm0.07$ & 200 (10/10) \\
-Bands Replay-only & $91.01\pm0.20$ & $53.74\pm3.68$ & $89.64\pm0.23$ & $99.69\pm0.06$ & 200 (10/10) \\
-G12 & $91.05\pm0.16$ & $54.85\pm3.37$ & $88.65\pm0.27$ & $98.85\pm0.25$ & 200 (10/10) \\
-Uniform & $90.37\pm0.23$ & $35.90\pm2.49$ & $90.16\pm0.23$ & $99.07\pm0.08$ & 300 (8/10) \\
-Two Stage & $90.49\pm0.28$ & $42.77\pm2.21$ & $90.28\pm0.28$ & $99.40\pm0.06$ & 250 (10/10) \\
-TS + Cons. F-max & $90.76\pm0.22$ & $56.71\pm2.16$ & $74.30\pm0.57$ & $97.98\pm0.28$ & 175 (10/10) \\
-TS + Cons. Current-L & $90.81\pm0.34$ & $58.22\pm2.33$ & $74.40\pm0.78$ & $97.99\pm0.39$ & 150 (10/10) \\
-\bottomrule
-\end{tabular}
-\end{table}
-\begin{table}[htbp]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Learning efficiency on TGS100k, same conventions as Table~\ref{tab:eff_sfl}.}
-\label{tab:eff_tgs}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Method & PPO SR & PPO W1 & Env SR & SR at $B$ & M (count)\\
-\midrule
-SFL & $85.42\pm1.12$ & $15.48\pm3.85$ & $85.07\pm1.13$ & $96.07\pm1.24$ & -- (0/10) \\
-Bands F-max & $84.98\pm0.84$ & $14.40\pm3.46$ & $83.18\pm0.81$ & $95.47\pm1.52$ & -- (0/10) \\
-Bands $\Delta L$ & $84.50\pm1.52$ & $12.91\pm3.12$ & $82.85\pm1.64$ & $94.13\pm1.37$ & -- (0/10) \\
-Bands Current-L & $85.60\pm0.98$ & $15.99\pm3.02$ & $83.84\pm1.10$ & $95.87\pm1.10$ & -- (0/10) \\
-Bands Limit-only & $85.48\pm0.73$ & $15.28\pm2.32$ & $85.16\pm0.74$ & $96.88\pm0.71$ & -- (0/10) \\
-Bands Replay-only & $85.81\pm0.70$ & $16.72\pm3.34$ & $84.07\pm0.80$ & $96.15\pm0.98$ & -- (0/10) \\
-G12 & $86.07\pm1.03$ & $19.16\pm4.92$ & $82.60\pm1.31$ & $92.96\pm2.37$ & -- (0/10) \\
-Uniform & $91.28\pm0.09$ & $61.43\pm2.53$ & $91.07\pm0.09$ & $99.79\pm0.02$ & 100 (10/10) \\
-Two Stage & $91.24\pm0.09$ & $65.14\pm1.63$ & $91.03\pm0.09$ & $99.84\pm0.02$ & 100 (10/10) \\
-TS + Cons. F-max & $91.32\pm0.09$ & $74.19\pm1.18$ & $74.89\pm0.26$ & $99.37\pm0.08$ & 100 (10/10) \\
-TS + Cons. Current-L & $91.33\pm0.20$ & $74.73\pm2.11$ & $74.95\pm0.55$ & $99.39\pm0.18$ & 100 (10/10) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The integrated mean-success results (Tables~\ref{tab:eff_sfl} and \ref{tab:eff_tgs}) do not support a statistically distinguishable improvement in PPO-budget AUC for any of the ten principal contrasts on either collection: all nominal paired 95\% intervals include zero. In particular, G12's strong final tail result does not imply earlier attainment of mean success. On SFL100k, SFL first reaches 99\% at a median 150M, while G12 reaches it at 200M. On TGS100k, none of the seven SFL-family methods reaches 99\% by 300M, while all ten seeds in each structural configuration do, at a median of 100M.
-
-The picture differs when the learning curves are assessed for robustness rather than mean success. Two Stage increases Worst-1\% AUC over Uniform by 6.87 pp ([3.35, 10.39]) on SFL100k and 3.70 pp ([0.47, 6.94]) on TGS100k. F-max consolidation then increases it over Two Stage by 13.93 pp ([11.40, 16.47]) and 9.05 pp ([7.26, 10.85]); Current-L yields +15.45 pp ([11.83, 19.07]) and +9.60 pp ([6.24, 12.95]). These nominal contrasts imply that the final structural gains are not exclusively a last-checkpoint effect. Current-L versus F-max remains uncertain in both metrics on both datasets. We interpret these AUC contrasts as exploratory evidence, because they are outside the adjusted final-endpoint family.
-
-\subsection{Total environment-budget efficiency}
-PPO updates account for only a subset of interactions. We define a non-held-out budget $B_x$ as the cumulative executed actor transitions (including padding) across PPO, candidate pool scoring, replay scoring, structural screening, mutation screening, and independent G12 confirmation. This includes confirmation even though it does not drive the replacement rule, and excludes primary and secondary policy evaluation. Counting the full budget permits comparisons without treating the extra selection and search procedures as free.
-
-For each seed we linearly interpolate its checkpoint mean-success curve against $B_x$ at the largest common endpoint $B=2,599,958,272$ transitions, the smallest final budget among all configurations. We integrate on $[0,B]$ by the trapezoidal rule using the original knots and the interpolated endpoint. This is an approximation to performance at equal realised environment cost, not a separate compute-matched experiment. The common endpoint is an observed endpoint for SFL and Limit-only; for other methods it is earlier than final training.
-
-\begin{figure}[htbp]
-\centering\includegraphics[width=\linewidth]{figures/common_budget.pdf}
-\caption{Mean success against a common non-held-out interaction budget, selected configurations. Lines interpolate each seed's seven checkpoint summaries before averaging; they do not represent denser evaluation.}
-\label{fig:common}
-\end{figure}
-
-At this common budget (Fig.~\ref{fig:common}), G12 has lower AUC mean success than SFL on both collections: $-2.08$ pp ([-2.46, -1.69]) on SFL100k and $-2.48$ pp ([-3.80, -1.15]) on TGS100k. F-max consolidation has lower AUC than Two Stage by 15.98 pp ([-16.66, -15.29]) and 16.14 pp ([-16.42, -15.86]); Current-L shows corresponding differences of $-15.88$ pp and $-16.08$ pp, with both intervals below zero. By contrast, Uniform and Two Stage have the same environmental budget schedule, with no reliable difference in mean-success AUC. Their robustness gains do not require spending more interactions. The contrasting AUC results emphasise that the appropriate efficiency measure depends on whether the constraint is policy optimization, total interactions, or wall-clock time.
-
-\FloatBarrier
 \section{Computational and environmental cost}
 \label{sec:cost}
 Every run uses approximately 0.300B executed PPO transitions. SFL evaluates 25,000 candidates for 2,000 steps every 100 updates, giving 46 refreshes and 2.300B fresh screening transitions. Structural methods execute 458 refreshes of 2,000 candidates with ten 250-step episodes, giving 2.290B requested screening transitions; padded execution increases this to 2.345B. The smaller pool is offset by more frequent refreshes. Both Uniform and Two Stage therefore have precisely the same executed interaction budget. Table~\ref{tab:cost} reports the mean executed budget including G12 confirmation, alongside elapsed time for the primary training/evaluation process.
@@ -838,14 +751,14 @@ The controllable generator supplies a different abstraction. It permits a Teache
 
 Among the interventions, Two Stage versus Uniform provides the cleanest budget-matched evidence. Both allocate the same number of requests and use the same screening and PPO schedules. The large improvement on the independent raw-family evaluation tail, despite using a structural training generator, suggests that controlling curriculum supply can benefit more than the generator's own evaluation distribution. The design still combines adaptive allocation with stratified exploration, so their individual effects remain to be separated.
 
-Consolidation further illustrates the complementarity between supply and curation: adaptable generation does not eliminate the value of replay. It improves both the robustness of structural policies on structurally generated levels and their robustness on the raw collection. Both replay policies improve robustness over Two Stage, and the direct ranking comparison is inconclusive. The substantial replay-screening burden and weaker common-budget AUC are important trade-offs, not implementation details that can be ignored.
+Consolidation further illustrates the complementarity between supply and curation: adaptable generation does not eliminate the value of replay. It improves both the robustness of structural policies on structurally generated levels and their robustness on the raw collection. Both replay policies improve robustness over Two Stage, and the direct ranking comparison is inconclusive. Replay screening accounts for a substantial share of the training interaction cost.
 
 \subsection{Limitations and future directions}
 \paragraph{Domain and evaluation.} The study uses a single partially observable navigation environment with fixed map dimensions and two fixed distributions. It does not establish broad transfer to other tasks, map scales or environment families. A property-conditioned generator can also introduce correlations between controlled and uncontrolled geometry, and restrictive targets have finite support. The SFL raw sampling path does not ensure topology disjointness from its evaluation set. Ten episodes per pass produce noisy level rankings, especially in the extreme tail; empirical CVaR additionally reflects discretisation. The paired intervals describe variation over training seeds conditional on the fixed collections rather than uncertainty over all possible level distributions.
 
 \paragraph{Mechanism and statistical uncertainty.} Learnability is an instantaneous proxy, not a direct estimate of marginal learning gain. Admission and replay eligibility are based on noisy estimates of success; observed regression may arise from stochastic variation rather than loss of a capability. The experiments do not directly measure skill-specific forgetting, nor do they compare against equally costly ungated replay. Limit-only and replay-only alter allocation fractions; G12 adds costly candidate screening; Two Stage jointly changes stratification and adaptivity. Inference is exploratory, with ten seeds and post-hoc comparison selection. An interval containing zero cannot establish equivalence, and selection of the best observed variant can overestimate its effect. We make no claim of state-of-the-art performance over unrelated UED methods.
 
-\paragraph{Cost and execution.} Different PPO-family configurations prevent clean attribution of cross-family differences. Equal PPO budgets rather than total budgets underlie most comparisons. Environmental AUCs are interpolated from seven observations rather than obtained from separate fixed-budget runs, and cannot establish exact efficiency at intervening steps. The shift in GPU numerical settings and two hardware platforms limits causal runtime and algorithm-by-numerics conclusions. The full-run audit uses one matched technical replication. A prospective study should hold numerical mode fixed and replicate more seeds if small ranking differences are central.
+\paragraph{Cost and execution.} Different PPO-family configurations prevent clean attribution of cross-family differences. Equal PPO budgets rather than total budgets underlie most comparisons. The shift in GPU numerical settings and two hardware platforms limits causal runtime and algorithm-by-numerics conclusions. The full-run audit uses one matched technical replication. A prospective study should hold numerical mode fixed and replicate more seeds if small ranking differences are central.
 
 \paragraph{Further research.} A stratified non-adaptive allocation control would isolate the contribution of feedback in Two Stage. Target-level utility could be estimated from the upper tail or expected top-$K$ yield rather than mean learnability, or adaptively allocate the exploration sample to uncertain targets. Replay cost may be reduced through smaller or adaptively sized memory samples, prioritisation before reevaluation, or less frequent eligibility refreshing. Such methods would need to be compared under matched executed interaction budgets and fixed numerical settings. The structural interface could also be extended to multiple simultaneous properties and additional task domains. These are hypotheses for future evaluation, not results of the present campaign.
 
@@ -874,7 +787,7 @@ The accompanying source bundle contains the full LaTeX manuscript, vector figure
 \section{Conclusion}
 This study investigates learnability-based curriculum design along the related dimensions of utility, curation and generation. Under the unified CCG protocol with 110 trained policies, the strongest empirical results are threefold. G12 increases lower-tail robustness on SFL100k relative to SFL at a greater overall interaction budget. Two Stage improves over a property-balanced structural baseline at identical interaction cost, with the strongest adjusted evidence on SFL100k. Adding consolidation to Two Stage produces substantial further robustness gains on both collections under both investigated rankings, at approximately 3.3 times the base structural-method budget. Bands variants with replay are promising less expensive alternatives in the raw-family setting, but there is insufficient multiplicity-adjusted evidence for a general superiority of Bands over SFL, and insufficient evidence that Current-L consistently outperforms F-max replay.
 
-The central implication is not that structural complexity determines learning, nor that learnability is an optimal utility function. It is that adapting the supply of candidate environments and curating the resulting training distribution address complementary aspects of curriculum design. Separating these responsibilities creates an interpretable mechanism for studying how an agent's changing competence interacts with the environments available to it. A cost-aware evaluation is essential to that analysis: the best policy at a common PPO horizon need not be the most sample-efficient curriculum.
+The central implication is not that structural complexity determines learning, nor that learnability is an optimal utility function. It is that adapting the supply of candidate environments and curating the resulting training distribution address complementary aspects of curriculum design. Separating these responsibilities creates an interpretable mechanism for studying how an agent's changing competence interacts with the environments available to it. Comparisons at a fixed PPO horizon should account for the interactions used to generate, screen and replay levels.
 
 
 \bibliographystyle{plain}
