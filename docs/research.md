@@ -15,7 +15,7 @@ Does a curriculum combining learning, limit testing and consolidation improve lo
 - SFL: fresh raw random pool of 25,000, first ten completed episodes in a fixed 2,000-step rollout, 1,000 selected. No solvability filter on training proposals.
 - Learning: rank fresh levels by learnability; limit testing: closest success rate to the configured target (default 0.3); consolidation: replay of levels with measured forgetting greater than 0.05.
 - Default allocation 15/70/15, changeable through three fractions summing to one. Fresh bands are independently selected and can overlap. Fresh fallback consolidation targets p=0.7.
-- Historical replay admission: up to 1,000 fresh levels closest to 0.8, p in [0.6,0.95]. Memory grows append-only. Replay re-evaluates up to three random chunks of 5,000 levels, stopping when enough eligible candidates exist.
+- Replay admission: up to 1,000 fresh levels closest to 0.8, p in [0.6,0.95]. Memory grows append-only. Replay re-evaluates up to three random chunks of 5,000 levels, stopping when enough eligible candidates exist.
 - Ranking ablation on the same eligible set: F_MAX = p_old - p_now; DELTA_L = L_now - L_old; CURRENT_L = L_now. Stable buffer-index tie breaking.
 - SFL and Bands use 128 fresh random and 128 sampled-curriculum actors per PPO update, refresh every 100 updates.
 
@@ -49,12 +49,12 @@ Each generated level targets **one** property; the others emerge. Density tolera
 
 Two Stage: 48 × 5 exploration levels, 10 episodes per level. Estimate target utility as the mean of individual L values (not L of pooled success). Allocate the remaining 1,760 requests proportionally to prior-weighted utility with 15% exploration prior. The prior weights each property equally, then targets equally within property. If utility is zero everywhere, use the prior. Combine, shuffle and retain the top 256 levels by learnability. Uniform draws all 2,000 requests from the same prior and uses the same selection and solver. Both refresh every 10 updates with 256 selected actors and entropy coefficient 0.005; neither uses replay. Target allocation uses only the current candidate pool; there is no separate fixed feedback dataset or before/after monitoring pass in either method.
 
+Two Stage with consolidation reserves 38 of 256 slots for replay. It fills any unused replay slots with fresh levels closest to a success rate of 0.7. Both rankings first require an observed success drop greater than 0.05, then sort eligible levels by either the success drop (F-max) or current learnability (Current-L). Each refresh admits at most 256 eligible fresh levels.
+
 Teacher, Generator, Solver have distinct roles: the teacher requests promising structural targets, the generator constructs matching levels and the solver supplies success feedback and learns from curated levels. The target distribution therefore adapts using learnability, as does selection of levels within the pool.
 
-Equal screening budgets for Two Stage and Uniform isolate the adaptive target allocation. SFL/Bands/G12 and TGS have different historical refresh and actor protocols; comparisons across families must disclose differences and report total interactions as well as PPO steps. More useful curricula and higher robustness are hypotheses to test, not conclusions encoded in the implementation.
+Equal screening budgets for Two Stage and Uniform isolate the adaptive target allocation. SFL/Bands/G12 and TGS have different refresh schedules and actor allocations; comparisons across families must disclose differences and report total interactions as well as PPO steps. More useful curricula and higher robustness are hypotheses to test, not conclusions encoded in the implementation.
 
 ## Evaluation and claim discipline
 
 SFL-solvable and TGS-balanced are independently seeded held-out distributions, not automatically OOD benchmarks. TGS-balanced gives equal integer quotas per property, then target and compatible family; SFL-solvable filters the original random generator for connectivity. Both store the same compact level schema. The evaluator uses independent first-terminal episodes, with two passes: rank levels in one and estimate the selected lower tail with a second seed. Report empirical CVaR and the separately scored lower-tail estimate, not an exact population CVaR. Tails 0.1%, 1%, 5%, 10%. Use seed as the experimental unit; evaluate paired differences and uncertainty across seeds. Reserve unseen data for evaluation, never teacher allocation. A stronger cross-distribution or OOD robustness claim requires suitable held-out distributions.
-
-New clean implementations preserve the scientific mechanisms, not archived RNG streams or bitwise trajectories.

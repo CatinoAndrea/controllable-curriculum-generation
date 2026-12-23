@@ -32,6 +32,8 @@ def argv(config,path):
         '--total-steps',str(c['requested_steps']),'--checkpoint-interval',str(c['checkpoint_interval']),
         '--generator-workers',str(c['generator_workers']),'--actor-batch',str(c['actor_batch']),'--output',str(path)]
     if c['heldout']:cmd+=['--heldout',c['heldout']]
+    if c.get('consolidation_ranking'):
+        cmd.extend(['--replay-ranking',c['consolidation_ranking']])
     if c['bands']:
         b=c['bands'];cmd+=['--bands',*[str(b[k]) for k in ('limit','learning','consolidation')],
             '--limit-target',str(b['limit_target']),'--replay-ranking',b['replay_ranking']]

@@ -9,7 +9,9 @@ class Consolidation(unittest.TestCase):
     def test_config(self):
         for seed in range(5):
             a=normalize('two_stage',seed);b=normalize('two_stage_consolidation',seed)
+            self.assertEqual(b.pop('consolidation_ranking'),'CURRENT_L')
             self.assertEqual(a,dict(b,method='two_stage'))
+        self.assertEqual(normalize('two_stage_consolidation',0,replay_ranking='F_MAX')['consolidation_ranking'],'F_MAX')
         a=Teacher('two_stage',1);b=Teacher('two_stage_consolidation',1)
         ids,_=a.allocate();self.assertEqual(ids,b.allocate()[0])
         self.assertEqual(a.allocate(ids,[5]*240),b.allocate(ids,[5]*240))

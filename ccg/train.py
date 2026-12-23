@@ -15,7 +15,11 @@ def normalize(method,seed,updates=None,total_steps=None,checkpoint_interval=5000
     requested=300000000 if updates is None and total_steps is None else int(total_steps if total_steps is not None else updates*UNIT)
     updates=requested//UNIT
     if updates<1 or checkpoint_interval<UNIT or not 1<=generator_workers<=16 or actor_batch<100:raise ValueError('Invalid training budget or runtime settings')
-    if method!='learning_bands' and any(v is not None for v in (bands,limit_target,replay_ranking)):raise ValueError('Bands settings apply only to Learning Bands')
+    if method=='two_stage_consolidation':
+        if bands is not None or limit_target is not None or replay_ranking not in (None,'F_MAX','CURRENT_L'):
+            raise ValueError('Two Stage consolidation supports F_MAX or CURRENT_L')
+    elif method!='learning_bands' and any(v is not None for v in (bands,limit_target,replay_ranking)):
+        raise ValueError('Replay settings require Learning Bands or Two Stage consolidation')
     from ccg.curation.learning_bands import Bands
     b=Bands(*(bands or [.15,.70,.15]),limit_target=.3 if limit_target is None else limit_target,replay_ranking=replay_ranking or 'F_MAX')
     is_tgs=method in ('two_stage','two_stage_consolidation','uniform')
@@ -23,6 +27,7 @@ def normalize(method,seed,updates=None,total_steps=None,checkpoint_interval=5000
         bands=b.__dict__ if method=='learning_bands' else None,generator_workers=generator_workers,
         heldout=str(Path(heldout).resolve()) if heldout else None,actor_batch=actor_batch,refresh=10 if is_tgs else 100,
         entropy=.005 if is_tgs else 0.,ppo=dict(actors=256,rollout=256,epochs=4,minibatches=4,lr=.00025,gamma=.99,gae_lambda=.95,clip=.04,vf_coef=.5,max_grad_norm=.5),
+        **({'consolidation_ranking': replay_ranking or 'CURRENT_L'} if method=='two_stage_consolidation' else {}),
         curriculum=dict(pool=2000 if is_tgs else 25000,selected=256 if is_tgs else 1000,exploration_per_target=5 if method in ('two_stage','two_stage_consolidation') else None,
                         random_actors=0 if is_tgs else 128,screen_episodes=10 if is_tgs or method=='g12' else None))
 
@@ -127,7 +132,7 @@ def run(config,out,resume=False,stop_after_refreshes=0):
                             tracker.add('replay',len(req)*2500,steps)
                             return np.asarray(wins,dtype=np.float32)/10,steps
                         selected,info=refresh(teacher,generator,seen,screen,
-                            lambda rows,k:curate(rows,k,memory,replay,replay_rng))
+                            lambda rows,k:curate(rows,k,memory,replay,replay_rng,config.get('consolidation_ranking','CURRENT_L')))
                     else:
                         selected,info=refresh(teacher,generator,seen,screen)
                         selected=[from_board(r) for r in selected]

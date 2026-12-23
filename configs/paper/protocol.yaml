@@ -1,5 +1,5 @@
-name: ccg_paper_v1
-seeds: [0, 1, 2, 3, 4]
+name: ccg_paper
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 total_steps: 300000000
 checkpoint_interval: 50000000
 generator_workers: 4
@@ -13,10 +13,6 @@ datasets:
     count: 100000
     seed: 20261129
     episodes: 10
-  jaxued8:
-    count: 8
-    seed: 20261216
-    episodes: 1000
 methods:
   - name: sfl
     label: sfl
@@ -60,7 +56,15 @@ methods:
     allocation: [0.0, 0.85, 0.15]
     limit_target: 0.3
     replay_ranking: F_MAX
+  - name: two_stage_consolidation
+    label: two_stage_consolidation_f_max
+    primary: tgs
+    replay_ranking: F_MAX
+  - name: two_stage_consolidation
+    label: two_stage_consolidation_current_l
+    primary: tgs
+    replay_ranking: CURRENT_L
 groups:
   Learning Bands: [sfl, bands_f_max, bands_delta_l, bands_current_l, bands_limit_only, bands_replay_only]
   G12: [sfl, g12]
-  TGS: [uniform, two_stage]
+  TGS: [uniform, two_stage, two_stage_consolidation_f_max, two_stage_consolidation_current_l]

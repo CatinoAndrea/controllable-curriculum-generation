@@ -2,7 +2,7 @@
 
 A research codebase for **adaptive, automatic curricula** in partially observable MiniGrid Maze. The goal is to improve the generalization and lower-tail robustness of RL agents through Unsupervised Environment Design (UED).
 
-We retain the success-based utility from Sampling for Learnability (SFL), `L(p)=p(1-p)`, and investigate two complementary parts of curriculum design: **which levels to train on** and **which levels to construct**. The project is organized by research problem, not by thesis chapters.
+We retain the success-based utility from Sampling for Learnability (SFL), `L(p)=p(1-p)`, and investigate two complementary parts of curriculum design: **which levels to train on** and **which levels to construct**.
 
 | Research area | Method | Purpose |
 |---|---|---|
@@ -42,7 +42,7 @@ artifacts/
 vendor/jaxued/             # Minimal licensed environment dependency
 ```
 
-All generated datasets, checkpoints, model weights, training logs and result files are **local and Git-ignored**. There are no pretrained weights, generated datasets, historical experiments, thesis files or slides in this repository.
+All generated datasets, checkpoints, model weights, training logs and result files are **local and Git-ignored**. The repository generates its evaluation datasets locally and trains every policy from scratch.
 
 ## Start here
 
@@ -70,6 +70,18 @@ python -m ccg.analyze --experiment artifacts/runs/g12_comparison
 Resume a single interrupted training with `python -m ccg.train --resume PATH`, or rerun the same experiment YAML to resume an interrupted queue.
 
 Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol.
+
+## Reproduce the study
+
+Run the bundled configuration to generate both datasets and train and evaluate all 11 configurations on ten seeds:
+
+```bash
+python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper --plan-only
+python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper
+python -m ccg.analyze --experiment artifacts/runs/paper/runs
+```
+
+Run these commands inside the container above. The first command prints the run plan. Use the same configuration and output directory to resume a campaign. GPU and JAX settings can affect execution time and numerical results.
 
 ## Attribution
 

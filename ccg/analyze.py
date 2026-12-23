@@ -53,6 +53,24 @@ def collect(root):
             points.append(item);run_points.append(item)
         if not run_points or run_points[-1]['update']!=r['config']['updates']:raise RuntimeError(f'Missing final milestone: {p}')
         runs.append(dict(**common,wall_seconds=exit['seconds'],points=run_points))
+        checkpoints = {f"u{point['update']:05d}": point for point in run_points}
+        for evaluation_file in sorted((p / 'external_evaluation').glob('*/metrics.json')):
+            evaluation = read(evaluation_file)
+            dataset = evaluation['dataset']['sha256']
+            if set(evaluation['models']) != set(checkpoints):
+                raise ValueError(f'External evaluation checkpoint mismatch: {evaluation_file}')
+            external_points = []
+            for checkpoint, model in sorted(evaluation['models'].items()):
+                item = dict(checkpoints[checkpoint], dataset=dataset, mean_success=model['mean_success'])
+                for key in list(item):
+                    if key.startswith(('empirical_cvar_', 'independent_lower_tail_')):
+                        del item[key]
+                for fraction, tail in model['lower_tail'].items():
+                    for metric in ('empirical_cvar', 'independent_lower_tail'):
+                        item[f'{metric}_{fraction}'] = tail[metric]
+                external_points.append(item)
+            points.extend(external_points)
+            runs.append(dict(common, dataset=dataset, wall_seconds=exit['seconds'], points=external_points))
         for rec in lines(p/'metrics'/'curriculum.jsonl'):
             row=dict(**common,cycle=rec['cycle'],update=rec['update'],ppo_steps=rec['update']*65536)
             row.update({k:v for k,v in rec.items() if k not in ('cycle','update','budget','edits') and isinstance(v,(str,int,float,bool,type(None)))})

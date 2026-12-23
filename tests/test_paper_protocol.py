@@ -9,9 +9,9 @@ class PaperProtocol(unittest.TestCase):
     def test_paper_plan(self):
         spec=yaml.safe_load(Path('configs/paper/protocol.yaml').read_text())
         with tempfile.TemporaryDirectory() as d:p=plan(spec,d)
-        self.assertEqual(len(p['runs']),45)
-        self.assertEqual(len({(r['label'],r['seed']) for r in p['runs']}),45)
-        self.assertEqual(sum(r['label']=='sfl' for r in p['runs']),5)
+        self.assertEqual(len(p['runs']),110)
+        self.assertEqual(len({(r['label'],r['seed']) for r in p['runs']}),110)
+        self.assertEqual(sum(r['label']=='sfl' for r in p['runs']),10)
         self.assertEqual({r['config']['updates'] for r in p['runs']},{4577})
         self.assertEqual({r['primary'] for r in p['runs'] if r['label'] in ('uniform','two_stage')},{'tgs'})
     def test_refresh_keeps_exclusion_immutable(self):

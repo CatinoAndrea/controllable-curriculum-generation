@@ -15,9 +15,9 @@ def plan(spec,root):
     root=Path(root).resolve()
     shared={k:spec[k] for k in ('total_steps','checkpoint_interval','generator_workers','actor_batch')}
     datasets={k:dict(v,path=str(root/'datasets'/k)) for k,v in spec['datasets'].items()}
-    if set(datasets)!={'sfl','tgs','jaxued8'}:raise ValueError('Three evaluation datasets required')
+    if set(datasets) not in ({'sfl','tgs'},{'sfl','tgs','jaxued8'}):raise ValueError('SFL and TGS evaluation datasets required')
     if datasets['sfl']['episodes']!=10 or datasets['tgs']['episodes']!=10:raise ValueError('Primary evaluation uses 10 episodes per pass')
-    if datasets['jaxued8']['count']!=8:raise ValueError('Eight canonical prefabs required')
+    if 'jaxued8' in datasets and datasets['jaxued8']['count']!=8:raise ValueError('Eight canonical prefabs required')
     labels=set();runs=[]
     seeds=spec['seeds']
     if not seeds or len(set(seeds))!=len(seeds):raise ValueError('Duplicate seeds')

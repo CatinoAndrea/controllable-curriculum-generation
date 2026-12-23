@@ -12,7 +12,7 @@ from .levels import pack,unpack,identity
 
 def make_sfl_scorer(batch=5000,steps=2000):
     """First ten completed episodes inside a fixed 2000-step rollout.
-    Use the historical trace reduction rather than the unvalidated streaming variant.
+    Reduce the recorded rollout trace to per-level scores.
     """
     env=AutoReplayWrapper(Maze(max_height=13,max_width=13,agent_view_size=5,normalize_obs=True))
     net=ActorCritic(7)
