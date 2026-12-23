@@ -1,7 +1,4 @@
-"""Deterministic GPU math policy; configure BEFORE importing JAX or its users.
-
-Use the legacy deterministic_ops flag supported by the 23.10 XLA lineage.
-Unsupported flags/kernels must fail on host, never fall back or relax equality.
+"""GPU math settings for the pinned JAX runtime. Configure before importing JAX.
 """
 import os
 import shlex
@@ -17,6 +14,11 @@ def configure():
         raise ValueError("Set JAX_PLATFORMS=cuda or cpu")
     if os.environ.get('JAX_PLATFORMS') == 'cpu':
         return {'backend':'cpu','gpu_determinism':'not_applicable'}
+    mode = os.environ.get('CCG_GPU_MATH', 'frozen')
+    if mode == 'standard':
+        return {'backend': 'cuda', 'gpu_math': mode}
+    if mode != 'frozen':
+        raise ValueError('CCG_GPU_MATH must be frozen or standard')
     original = os.environ.get('XLA_FLAGS', '').strip()
     tokens = shlex.split(original)
     missing = []

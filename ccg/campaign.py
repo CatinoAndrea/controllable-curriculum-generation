@@ -1,4 +1,4 @@
-"""Frozen paper campaign: shared baselines, independent evaluations and durable queue.
+"""Study runner: generate datasets, train paired seeds and evaluate checkpoints.
 
 All paths are local. Only one GPU worker may own a campaign root at a time.
 """
@@ -15,9 +15,8 @@ def plan(spec,root):
     root=Path(root).resolve()
     shared={k:spec[k] for k in ('total_steps','checkpoint_interval','generator_workers','actor_batch')}
     datasets={k:dict(v,path=str(root/'datasets'/k)) for k,v in spec['datasets'].items()}
-    if set(datasets) not in ({'sfl','tgs'},{'sfl','tgs','jaxued8'}):raise ValueError('SFL and TGS evaluation datasets required')
+    if set(datasets)!={'sfl','tgs'}:raise ValueError('SFL and TGS evaluation datasets required')
     if datasets['sfl']['episodes']!=10 or datasets['tgs']['episodes']!=10:raise ValueError('Primary evaluation uses 10 episodes per pass')
-    if 'jaxued8' in datasets and datasets['jaxued8']['count']!=8:raise ValueError('Eight canonical prefabs required')
     labels=set();runs=[]
     seeds=spec['seeds']
     if not seeds or len(set(seeds))!=len(seeds):raise ValueError('Duplicate seeds')
@@ -30,7 +29,9 @@ def plan(spec,root):
         if 'allocation' in m:extra['bands']=m['allocation']
         for seed in seeds:
             cfg=normalize(m['name'],seed,heldout=datasets[primary]['path'],**shared,**extra)
-            runs.append(dict(label=label,seed=seed,primary=primary,config=cfg))
+            frozen_through = m.get('frozen_through_seed', spec.get('frozen_through_seed', -1))
+            gpu_math = 'frozen' if seed <= frozen_through else 'standard'
+            runs.append(dict(label=label,seed=seed,primary=primary,config=cfg,gpu_math=gpu_math))
     runs.sort(key=lambda r:seeds.index(r['seed']))
     if any(not members or not set(members)<=labels for members in spec['groups'].values()):raise ValueError('Invalid comparison group')
     return dict(name=spec['name'],runs=runs,groups=spec['groups'],datasets=datasets,source_hashes=source_hashes(),
@@ -79,10 +80,9 @@ def evaluate_secondary(root,run,p,path,name):
     os.replace(tmp,out)
 
 def run_campaign(root,p):
-    # This file allows the existing analyzer to read the primary datasets.
     runroot=root/'runs';runroot.mkdir(exist_ok=True)
     exp=dict(name=p['name'],runs=[{k:r[k] for k in ('label','seed','config')} for r in p['runs']],
-        source_hashes=p['source_hashes'],datasets={d['path']:read(Path(d['path'])/'manifest.json') for d in p['datasets'].values()})
+        groups=p['groups'],source_hashes=p['source_hashes'],datasets={d['path']:read(Path(d['path'])/'manifest.json') for d in p['datasets'].values()})
     marker=runroot/'experiment.json'
     if marker.exists() and read(marker)!=exp:raise ValueError('Run plan changed')
     if not marker.exists():write(marker,exp)
@@ -99,7 +99,7 @@ def run_campaign(root,p):
             cmd=None if done else [sys.executable,'-m','ccg.train','--resume',str(path)]
         else:cmd=argv(c,path)
         print('RUN',i,r['label'],r['seed'],flush=True)
-        if cmd:subprocess.run(cmd,check=True)
+        if cmd:subprocess.run(cmd,check=True,env=dict(os.environ,CCG_GPU_MATH=r['gpu_math']))
         if read(path/'exit.json')['status']!='COMPLETED':raise RuntimeError('Incomplete training')
         for name in p['datasets']:
             if name==r['primary']:continue
@@ -107,9 +107,6 @@ def run_campaign(root,p):
             evaluate_secondary(root,r,p,path,name)
         write(path/'paper_complete.json',dict(status='COMPLETED',timestamp=time.time(),datasets=list(p['datasets'])))
         print('SKIP_VERIFIED' if was_complete else 'COMPLETE',i,r['label'],r['seed'],flush=True)
-    state(root,'analysis')
-    from ccg.paper_analysis import analyze
-    analyze(root)
     state(root,'complete',total=len(p['runs']))
 
 def main():
@@ -120,7 +117,7 @@ def main():
     if args.plan_only:
         print(json.dumps(p,indent=2));return
     with lock(root/'campaign.lock'):
-        if p['git']['dirty'] or not p['git']['commit']:raise RuntimeError('Paper campaign requires a clean Git commit')
+        if p['git']['dirty'] or not p['git']['commit']:raise RuntimeError('Study runner requires a clean Git commit')
         marker=root/'campaign.json'
         try:
             if marker.exists():
@@ -135,11 +132,6 @@ def main():
                 for k,v in old['datasets'].items():
                     if v.get('sha256') and v['sha256']!=p['datasets'][k]['sha256']:raise ValueError('Frozen dataset changed')
             write(marker,p)
-            if (root/'require_capacity_check').exists():
-                from ccg.evaluation.capacity_check import check
-                state(root,'capacity_validation')
-                report=check(Path(p['datasets']['tgs']['path']))
-                write(root/'capacity_validation.json',report)
             run_campaign(root,p)
         except BaseException as e:
             previous=read(root/'status.json') if (root/'status.json').exists() else {}

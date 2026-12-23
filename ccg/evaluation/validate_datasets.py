@@ -3,8 +3,8 @@ import argparse,json
 from collections import Counter
 from pathlib import Path
 import numpy as np
-from ccg.core.levels import FIELDS,topology
-from ccg.evaluation.datasets import load,PREFABS
+from ccg.core.levels import topology
+from ccg.evaluation.datasets import load
 from ccg.generation.procedural.targets import actions
 from ccg.generation.procedural.metrics import walk,metric_kernel
 
@@ -39,7 +39,6 @@ def validate(path):
         for g in range(5):
             n=[counts[a['id']] for a in catalog if a['metric_id']==g]
             if max(n)-min(n)>1:raise ValueError('TGS target quotas')
-    if meta['distribution']=='jaxued8' and (families!=list(PREFABS) or ids.tolist()!=list(range(8))):raise ValueError('Prefab identity')
     return dict(**meta,validated=len(rows),unique_topologies=len(seen),target_counts=dict(counts),group_counts=dict(groups))
 
 def main():

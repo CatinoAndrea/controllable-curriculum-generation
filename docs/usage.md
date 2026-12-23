@@ -39,14 +39,7 @@ Repeat `--model LABEL=PATH` for any trained model or milestone. Choose the datas
 
 ## Experiments, resume and checkpoints
 
-Use one YAML file for the methods and seeds in a comparison:
-
-```bash
-python -m ccg.experiment --config configs/examples/g12_comparison.yaml --dry-run
-python -m ccg.experiment --config configs/examples/g12_comparison.yaml
-```
-
-The manager runs methods sequentially in paired-seed order. It reads the saved experiment definition, skips completed runs, and resumes incomplete runs. Choose a new output directory for a changed experimental configuration. Paths in YAML are resolved relative to the working directory. Examples for Learning Bands and TGS are in configs/examples/.
+Use `configs/examples/quickstart.yaml` as a template for paired experiments. Inspect a modified configuration with `python -m ccg.experiment --config PATH --dry-run`. The experiment runner processes methods in paired-seed order. Repeating a command skips completed runs and resumes unfinished ones. Use a new output directory when changing the experiment. Paths in a YAML configuration are resolved relative to the working directory.
 
 Training accepts `--total-steps` or `--updates` (not both). The requested transition budget is rounded down to whole PPO updates of 65,536 transitions. `--checkpoint-interval` defaults to 50,000,000 and is rounded up to the first update reaching each intermediate milestone. The final model is always saved at the actual final update; the manifest records both requested and actual budgets.
 
@@ -64,12 +57,9 @@ The manifest records scientific configuration, dependency versions, hardware, so
 
 With `--heldout`, each policy milestone receives the same independent two-pass evaluation protocol as the standalone evaluator, including CVaR and independently scored lower tails. This adds evaluation cost, logged separately.
 
-```bash
-python -m ccg.analyze --experiment artifacts/runs/g12_comparison
-python -m ccg.analyze --experiment artifacts/runs/tgs_comparison --baseline uniform --output artifacts/results/tgs_analysis
-```
+Run `python -m ccg.analyze --experiment RUN_DIRECTORY --baseline METHOD_LABEL` for an experiment. For the study, use the command in the README to apply all comparison groups in the protocol. The analyzer exports per-checkpoint metrics, matched-seed differences, 95% Student-t intervals, normalized AUC at common observed budgets and threshold crossings. The full study applies Holm correction across the final mean-success and Worst 1% contrasts. Use `--no-plots` to export tables only.
 
-Analysis includes completed runs only and reports missing seeds. It exports CSV and JSON with per-seed milestones, mean and standard deviation, 95% Student-t intervals across seeds, matched seed differences, curriculum and target metrics, normalized trapezoidal AUC over common observed support, and first observed crossings of performance thresholds. The learning curves compare PPO steps, total training interactions (requested and executed), and elapsed time. The analyzer creates static PNG/PDF plots (use `--no-plots` to omit them). No dashboard, server or tracking service is required. Without held-out evaluations, the analyzer reports budgets and curriculum metrics rather than inventing performance measurements.
+Study training uses frozen and standard GPU math as specified by the seed schedule in `configs/study/protocol.yaml`. Standalone training defaults to frozen GPU math. Set `CCG_GPU_MATH=standard` for a standalone run with standard XLA settings. Both modes use XLA on GPU. Resume checks the runtime settings recorded in the run manifest.
 
 ## Tests
 
@@ -80,17 +70,3 @@ python tests/smoke_generator.py
 ```
 
 Use GPU smoke tests for real training validation. Tests and generated outputs remain separate from publication experiments.
-
-
-## Frozen paper campaign
-
-```bash
-python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper --plan-only
-python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper
-```
-
-The paper protocol has nine configurations and five seeds (45 independent trainings), sharing the five SFL reference runs across Learning Bands and G12 comparisons. A clean Git commit is required. The campaign validates three freshly generated datasets, trains each run with its comparison's primary 100k-level dataset, and evaluates all seven saved policy milestones on the other 100k-level dataset and on the canonical eight 13x13 JaxUED prefab maps (1,000 episodes per map in each pass). The prefab benchmark is not the larger variable-size DCD/Minimax suite. The fixed eight-map benchmark is summarized by macro and per-map success; do not interpret its lower tail as population CVaR.
-
-All external evaluation costs are kept distinct from required training interactions. The primary training wall time includes its own diagnostic evaluation and confirmation passes. Restart the same command to continue from durable snapshots and skip validated completed evaluations. The paper analysis exports all checkpoint results on all three distributions, paired group summaries, target allocation, curriculum metrics and prefab-level success. For interim analysis, run `python -m ccg.paper_analysis --campaign artifacts/runs/paper`.
-
-The runtime queue and live monitoring dashboard are not research dependencies. The campaign is reproducible with the CLI and frozen YAML alone.

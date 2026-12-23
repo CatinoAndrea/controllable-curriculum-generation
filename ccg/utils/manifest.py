@@ -27,7 +27,7 @@ def create(config,dataset,devices):
         except md.PackageNotFoundError:versions[p]=None
     return dict(schema=1,config=config,dataset=dataset,source_hashes=source_hashes(),git=git_info(),
         versions=versions,devices=[str(d) for d in devices],
-        determinism={k:os.environ.get(k) for k in ('JAX_PLATFORMS','XLA_FLAGS','CUBLAS_WORKSPACE_CONFIG')})
+        determinism={k:os.environ.get(k) for k in ('JAX_PLATFORMS','CCG_GPU_MATH','XLA_FLAGS','CUBLAS_WORKSPACE_CONFIG')})
 
 def validate(old,new):
     for k in ('schema','config','dataset','source_hashes','versions','determinism'):

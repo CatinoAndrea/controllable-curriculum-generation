@@ -4,9 +4,7 @@ __pycache__/
 .venv/
 .env
 .env.*
-artifacts/**/*
-!artifacts/*/
-!artifacts/*/.gitkeep
+/artifacts/
 *.safetensors
 *.msgpack
 *.ckpt

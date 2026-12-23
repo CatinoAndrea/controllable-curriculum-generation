@@ -1,88 +1,51 @@
 # Controllable Curriculum Generation for Reinforcement Learning through Learnability-Based Environment Design
 
-A research codebase for **adaptive, automatic curricula** in partially observable MiniGrid Maze. The goal is to improve the generalization and lower-tail robustness of RL agents through Unsupervised Environment Design (UED).
+CCG is a research toolkit for generating and selecting training curricula in partially observable 13 × 13 mazes. It uses recurrent PPO and the learnability score `L(p) = p(1 − p)`, where `p` is the agent's estimated probability of solving a level.
 
-We retain the success-based utility from Sampling for Learnability (SFL), `L(p)=p(1-p)`, and investigate two complementary parts of curriculum design: **which levels to train on** and **which levels to construct**.
+| Method | Role |
+|---|---|
+| SFL | Select learnable levels from a random candidate pool. |
+| Learning Bands | Allocate levels to limit testing, learning and replay. |
+| G12 | Edit candidate levels to move them toward the agent's learning frontier. |
+| Uniform | Allocate requests using a property-balanced prior over 48 structural targets. |
+| Two Stage | Allocate requests using the current policy's estimated learnability across structural targets. |
+| Two Stage + consolidation | Combine structural generation with replay of regressed levels. Replay ranks by the success drop (F-max) or current learnability (Current-L). |
 
-| Research area | Method | Purpose |
-|---|---|---|
-| Reference | SFL | Rank fresh random environments by learnability |
-| Curriculum curation | Learning Bands | Allocate limit testing, learning and consolidation |
-| Curriculum generation | G12 | Edit levels outside the learning frontier |
-| Curriculum generation | Structural generator | Construct levels matching one of 48 fixed targets |
-| Integrated generation + curation | Two Stage | Allocate generator requests using current-policy target learnability; rank generated levels |
-| Consolidation | Two Stage + F-max / Current-L | Revisit regressed levels using either replay ranking |
-| Matched baseline | Uniform | Same structural generator, pool and solver budget, non-adaptive target allocation |
+## Setup
 
-## Repository
-```text
-ccg/
-  core/                   # Level schema, utility, recurrent PPO, rollout kernels
-  curation/               # SFL and one configurable Learning Bands implementation
-  generation/
-    g12.py                # Batched local editing and independent confirmation
-    procedural/           # Fixed five-property, 48-target structural generator
-  tgs/                    # Two Stage, Uniform and forgetting-aware consolidation
-  evaluation/             # One dataset generator and one policy evaluator
-  utils/                  # Atomic checkpoints, resume, budgets and manifests
-  train.py                # Unified training entry point
-  experiment.py           # Sequential multi-method/seed runner
-  analyze.py              # Statistical analysis and static plots
-configs/examples/         # Ready-to-edit experiment YAML files
-docs/
-  research.md             # Questions, design rationale, protocol and limitations
-  usage.md                # Reproduction commands and outputs
-tests/
-artifacts/
-  models/
-  checkpoints/
-  datasets/
-  runs/
-  results/
-vendor/jaxued/             # Minimal licensed environment dependency
-```
-
-All generated datasets, checkpoints, model weights, training logs and result files are **local and Git-ignored**. The repository generates its evaluation datasets locally and trains every policy from scratch.
-
-## Start here
-
-Build the pinned GPU environment from the repository root:
+Use Docker with NVIDIA GPU support. From the repository root:
 
 ```bash
-docker build -t controllable-curriculum-generation:local .
-docker run --rm -it --gpus all --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" -w /repo controllable-curriculum-generation:local bash
+docker build -t ccg .
+docker run --rm -it --gpus all --user "$(id -u):$(id -g)"   -e HOME=/tmp -v "$PWD:/repo" -w /repo ccg bash
 ```
 
-Generate a held-out dataset and run a baseline:
+Run the commands below inside this container. Datasets, policies and results are written to `artifacts/` and ignored by Git.
+
+## Quick test
+
+Generate a small evaluation set, then run one PPO update each for Uniform and Two Stage. Copy the example YAML and edit its methods, seeds and budget to try another configuration.
 
 ```bash
-python -m ccg.evaluation.datasets --distribution sfl --count 100000 --seed 94094 --output artifacts/datasets/sfl100k
-python -m ccg.train --method sfl --seed 0 --heldout artifacts/datasets/sfl100k --output artifacts/runs/sfl/seed0
+python -m ccg.evaluation.datasets --distribution tgs --count 85 --seed 20261129 --output artifacts/datasets/tgs85
+python -m ccg.experiment --config configs/examples/quickstart.yaml
+python -m ccg.analyze --experiment artifacts/runs/quickstart
 ```
-
-The Python package is named **CCG** (Controllable Curriculum Generation), not UED. For a multi-seed comparison, use:
-
-```bash
-python -m ccg.experiment --config configs/examples/g12_comparison.yaml
-python -m ccg.analyze --experiment artifacts/runs/g12_comparison
-```
-
-Resume a single interrupted training with `python -m ccg.train --resume PATH`, or rerun the same experiment YAML to resume an interrupted queue.
-
-Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol.
 
 ## Reproduce the study
 
-Run the bundled configuration to generate both datasets and train and evaluate all 11 configurations on ten seeds:
+The study configuration defines 11 methods and ablations, ten seeds each, a nominal budget of 300M PPO transitions per run, and seven checkpoints evaluated on both SFL100k and TGS100k.
 
 ```bash
-python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper --plan-only
-python -m ccg.campaign --config configs/paper/protocol.yaml --output artifacts/runs/paper
-python -m ccg.analyze --experiment artifacts/runs/paper/runs
+python -m ccg.campaign --config configs/study/protocol.yaml --output artifacts/runs/study --plan-only
+python -m ccg.campaign --config configs/study/protocol.yaml --output artifacts/runs/study
+python -m ccg.analyze --experiment artifacts/runs/study/runs --output artifacts/results/study
 ```
 
-Run these commands inside the container above. The first command prints the run plan. Use the same configuration and output directory to resume a campaign. GPU and JAX settings can affect execution time and numerical results.
+The campaign generates and validates both datasets. Start from a clean Git checkout and repeat the same command to resume. Use a new output path if you change the configuration. The run plan records which seeds use frozen or standard GPU math. Hardware and library differences can affect numerical reproducibility.
+
+See [methods and evaluation design](docs/research.md) and [CLI usage](docs/usage.md) for single runs, budgets, checkpointing and tests.
 
 ## Attribution
 
-The recurrent actor-critic and parts of the PPO/rollout implementation derive from Rutherford et al., *No Regrets: Investigating and Improving Regret Approximations for Curriculum Discovery* (Sampling for Learnability, 2024), Apache-2.0, https://github.com/amacrutherford/sampling-for-learnability. Maze dynamics and the original random level generator use the vendored JaxUED subset (see its LICENSE and README). The repository-level license is Apache-2.0. Optimized research kernels were ported and reorganized, while the orchestration and interfaces were reimplemented.
+The recurrent actor–critic and parts of the PPO and rollout implementation adapt *No Regrets: Investigating and Improving Regret Approximations for Curriculum Discovery* (Rutherford et al., 2024), [Sampling for Learnability](https://github.com/amacrutherford/sampling-for-learnability), under the Apache License 2.0. CCG bundles third-party [JaxUED maze components](vendor/jaxued/README.md) locally. See [LICENSE](LICENSE).

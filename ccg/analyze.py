@@ -61,7 +61,10 @@ def collect(root):
                 raise ValueError(f'External evaluation checkpoint mismatch: {evaluation_file}')
             external_points = []
             for checkpoint, model in sorted(evaluation['models'].items()):
-                item = dict(checkpoints[checkpoint], dataset=dataset, mean_success=model['mean_success'])
+                item = dict(
+                    checkpoints[checkpoint], dataset=dataset, mean_success=model['mean_success'],
+                    external_evaluation_executed=model['executed_steps'],
+                )
                 for key in list(item):
                     if key.startswith(('empirical_cvar_', 'independent_lower_tail_')):
                         del item[key]
@@ -168,6 +171,30 @@ def plots(root,rows):
         for ext in ('png','pdf'):fig.savefig(root/f'learning_{axis}_{ds[:8]}.{ext}',dpi=180)
         plt.close(fig)
 
+def final_holm(paired):
+    """Adjust the final mean-success and Worst 1% tests as one family."""
+    metrics = {'mean_success', 'independent_lower_tail_0.01'}
+    final = {}
+    for row in paired:
+        if row['metric'] not in metrics or row['n'] < 2:
+            continue
+        key = tuple(row[k] for k in ('label', 'baseline', 'dataset', 'metric'))
+        if key not in final or row['update'] > final[key]['update']:
+            final[key] = row
+    tests = []
+    for row in final.values():
+        se = row['std'] / np.sqrt(row['n'])
+        if se > 0:
+            p = float(2 * t.sf(abs(row['mean']) / se, row['n'] - 1))
+        else:
+            p = 0.0 if row['mean'] else 1.0
+        tests.append(dict(row, p=p))
+    adjusted = 0.0
+    for i, row in enumerate(sorted(tests, key=lambda r: r['p'])):
+        adjusted = max(adjusted, min(1.0, (len(tests) - i) * row['p']))
+        row['p_holm'] = adjusted
+    return tests
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--experiment',type=Path,required=True)
     p.add_argument('--output',type=Path);p.add_argument('--baseline');p.add_argument('--threshold',type=float,action='append')
@@ -180,13 +207,25 @@ def main():
     if baseline not in labels:raise ValueError('Unknown baseline')
     if not points:raise ValueError('No completed runs')
     root=a.output or a.experiment/'analysis';root.mkdir(parents=True,exist_ok=False)
-    summary,paired=aggregate(points,baseline);auc,cross,curves_rows,paired_auc=curves(runs,baseline,thresholds)
+    if not a.baseline and spec.get('groups'):
+        summary, _ = aggregate(points, None)
+        auc, cross, curves_rows, _ = curves(runs, None, thresholds)
+        paired, paired_auc = [], []
+        for group, methods in spec['groups'].items():
+            _, differences = aggregate([row for row in points if row['label'] in methods], methods[0])
+            _, _, _, auc_differences = curves([run for run in runs if run['label'] in methods], methods[0], thresholds)
+            paired.extend(dict(row, comparison_group=group) for row in differences)
+            paired_auc.extend(dict(row, comparison_group=group) for row in auc_differences)
+        baseline = None
+    else:
+        summary, paired = aggregate(points, baseline)
+        auc, cross, curves_rows, paired_auc = curves(runs, baseline, thresholds)
     quality=curriculum_summary(cur)
     datasets={'checkpoints':points,'summary':summary,'paired':paired,'curriculum':cur,'curriculum_summary':quality,
-              'targets':targets,'auc':auc,'thresholds':cross,'learning_curves':curves_rows,'paired_auc':paired_auc}
+              'final_holm':final_holm(paired) if not missing else [],'targets':targets,'auc':auc,'thresholds':cross,'learning_curves':curves_rows,'paired_auc':paired_auc}
     for name,rows in datasets.items():csv_write(root/(name+'.csv'),rows)
-    write(root/'report.json',dict(baseline=baseline,completed=len(runs),missing=missing,summary=summary,paired=paired,
+    write(root/'report.json',dict(baseline=baseline,completed=len(spec['runs'])-len(missing),missing=missing,summary=summary,paired=paired,
         curriculum_summary=quality,paired_auc=paired_auc,protocol='95% Student-t intervals across seeds; matched seed deltas; normalized trapezoid AUC on common observed support; thresholds at first measured crossing'))
     if not a.no_plots:plots(root,curves_rows)
-    print('ANALYSIS_COMPLETE',root,'runs',len(runs),'missing',len(missing),flush=True)
+    print('ANALYSIS_COMPLETE',root,'runs',len(spec['runs'])-len(missing),'missing',len(missing),flush=True)
 if __name__=='__main__':main()

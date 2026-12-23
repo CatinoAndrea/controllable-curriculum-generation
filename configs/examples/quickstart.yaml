@@ -1,0 +1,7 @@
+name: quickstart
+seeds: [0]
+updates: 1
+heldout: artifacts/datasets/tgs85
+methods:
+  - name: uniform
+  - name: two_stage
