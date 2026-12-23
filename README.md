@@ -32,7 +32,6 @@ configs/examples/         # Ready-to-edit experiment YAML files
 docs/
   research.md             # Questions, design rationale, protocol and limitations
   usage.md                # Reproduction commands and outputs
-  results.md              # Definitive campaign and technical validation
 tests/
 artifacts/
   models/
@@ -70,7 +69,7 @@ python -m ccg.analyze --experiment artifacts/runs/g12_comparison
 
 Resume a single interrupted training with `python -m ccg.train --resume PATH`, or rerun the same experiment YAML to resume an interrupted queue.
 
-Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol and [definitive campaign and validation](docs/results.md).
+Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol.
 
 ## Attribution
 
