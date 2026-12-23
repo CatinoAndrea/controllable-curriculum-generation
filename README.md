@@ -11,6 +11,7 @@ We retain the success-based utility from Sampling for Learnability (SFL), `L(p)=
 | Curriculum generation | G12 | Edit levels outside the learning frontier |
 | Curriculum generation | Structural generator | Construct levels matching one of 48 fixed targets |
 | Integrated generation + curation | Two Stage | Allocate generator requests using current-policy target learnability; rank generated levels |
+| Consolidation | Two Stage + F-max / Current-L | Revisit regressed levels using either replay ranking |
 | Matched baseline | Uniform | Same structural generator, pool and solver budget, non-adaptive target allocation |
 
 ## Repository
@@ -21,7 +22,7 @@ ccg/
   generation/
     g12.py                # Batched local editing and independent confirmation
     procedural/           # Fixed five-property, 48-target structural generator
-  tgs/                    # Two Stage and Uniform target allocation
+  tgs/                    # Two Stage, Uniform and forgetting-aware consolidation
   evaluation/             # One dataset generator and one policy evaluator
   utils/                  # Atomic checkpoints, resume, budgets and manifests
   train.py                # Unified training entry point
@@ -31,7 +32,7 @@ configs/examples/         # Ready-to-edit experiment YAML files
 docs/
   research.md             # Questions, design rationale, protocol and limitations
   usage.md                # Reproduction commands and outputs
-  results.md              # Evidence status; no imported result artifacts
+  results.md              # Definitive campaign and technical validation
 tests/
 artifacts/
   models/
@@ -69,7 +70,7 @@ python -m ccg.analyze --experiment artifacts/runs/g12_comparison
 
 Resume a single interrupted training with `python -m ccg.train --resume PATH`, or rerun the same experiment YAML to resume an interrupted queue.
 
-Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol and [validation status](docs/results.md) before treating output as publication-ready.
+Run `python -m ccg.train --help` or read [usage](docs/usage.md) for all retained methods and evaluation options. See [research design](docs/research.md) for the exact scientific protocol and [definitive campaign and validation](docs/results.md).
 
 ## Attribution
 

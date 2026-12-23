@@ -1,22 +1,21 @@
-# Results and evidence status
+# Definitive CCG campaign
 
-This is a new clean implementation, not a bundle of previous thesis outputs. No historical checkpoint, generated dataset, evaluation table, figures, thesis or presentation is included.
+The campaign comprises 110 training runs: 11 configurations with ten seeds each, evaluated on SFL100k and TGS100k at seven policy checkpoints. The nominal PPO budget was 300 million transitions per run. Screening and replay costs are counted separately from PPO, and held-out evaluation costs are reported separately from training.
 
-| Research question | Evidence status |
-|---|---|
-| Learning Bands vs SFL | New multi-seed experiments are needed for quantitative results attributable to this implementation. |
-| G12 vs SFL, scratch to 300M | Five paired seeds are running in the separately frozen G12 experiment. Results are not yet available. |
-| Structural generator | The tested 48-target catalog and optimized construction primitives are retained; All 48 target constraints were checked in technical smoke tests; large-scale throughput remains to be benchmarked. |
-| Two Stage vs Uniform | Retained allocation rules and matched budget; quantitative results must be tied to the exact experimental code and evaluation protocol. |
+| Comparison | Final SFL100k Worst 1% difference | Paired 95% CI (pp) |
+|---|---:|---:|
+| Bands Current-L vs SFL | +5.59 pp | [2.19, 8.99] |
+| G12 vs SFL | +6.49 pp | [4.42, 8.56] |
+| Two Stage vs Uniform | +12.81 pp | [9.73, 15.89] |
+| Two Stage + F-max vs Two Stage | +17.14 pp | [13.68, 20.59] |
+| Two Stage + Current-L vs Two Stage | +18.21 pp | [16.31, 20.11] |
+| Current-L vs F-max consolidation | +1.07 pp | [-2.25, 4.40] |
 
-For the eventual paper, record exact run manifests, PPO and total interaction budgets, paired success curves, mean and lower-tail performance, uncertainty across seeds, G12 confirmation-based improvements, and target allocation/coverage. Keep experimental evidence and source provenance outside Git as needed; report any numerical or protocol differences transparently. Do not claim robustness improvement in advance of the results.
+Intervals are nominal. G12, Two Stage, and both consolidation contrasts against Two Stage retain evidence on SFL100k after the paper's exploratory Holm adjustment. The Bands contrast does not pass the adjustment. Both consolidation rankings improve Worst 1% on TGS100k relative to Two Stage. The direct ranking comparison remains uncertain on both datasets. Consolidation costs about 3.3 times as many training interactions as base Two Stage.
 
-## Validation boundary
+The campaign includes 54 runs with forced deterministic XLA settings and 56 with standard settings. Both used XLA. The manuscript reports paired sensitivity analyses by numerical mode and documents the timing audit.
 
-- No claim of bitwise reproduction of earlier runs: shared PPO now samples levels at update start, RNG namespaces are unified, and evaluation uses the independent first-terminal protocol. The older TGS fixed FEEDBACK pass was not used for Two Stage or Uniform selection; it is omitted here as separate telemetry. Historical FEEDBACK cost and evaluation protocols must not be silently mixed with this one.
-- Fixed generator target catalog and tested geometric primitives were ported, not recalibrated from scratch.
-- Independent ranking/scoring reduces selection bias in lower-tail evaluation; empirical CVaR of noisy per-level rates is a separate quantity.
-- Full scratch G12 on the old frozen snapshot continues independently; the clean repository is the updated implementation, not a compatibility layer for the old results.
+Campaign code revisions are `16037aa` (base protocol), `c3c33ab` (consolidation extension), and `396f186` (Current-L extension). The manuscript and aggregate evaluation data are distributed separately.
 
 ## Initial technical verification
 
@@ -28,7 +27,7 @@ CPU-only tests in the pinned JAX environment (Numba 0.61.2 / LLVMlite 0.44.0) pa
 - A balanced 85-level TGS dataset (17 levels per property, all 48 targets), verified save/load and checksum.
 - A fresh ten-level SFL dataset and the unified two-pass evaluator with CVaR calculation on a temporary randomly initialized policy.
 
-The temporary generated test data and weights were not added to the repository. Full multi-seed training in the clean repository remains unverified. Historical implementations are performance references, not required parity targets.
+The temporary generated test data and weights were not added to the repository. These checks preceded the definitive campaign. Historical implementations are performance references, not required parity targets.
 
 
 ## GPU checks before the infrastructure refactor
