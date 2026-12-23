@@ -36,7 +36,7 @@ latexmk -pdf main.tex
 - `tables/`: generated LaTeX table fragments, including supplementary machine-generated AUC tabulations. 
 - `figures/`: vector PDF plots used in the manuscript.
 
-The first 100 runs are recovered from the definitive checkpoint CSV and associated analysis report prepared on 22 December 2026. The additional ten Current-L consolidation runs were recovered from the evaluated checkpoint summaries on the laptop and desktop, and merged after checking unique method/seed/dataset/checkpoint keys, expected checkpoints, and consistent final digests. The `source_copy` field identifies the location of the recovered copy; it must not be interpreted as an independently verified original hardware assignment. The primary elapsed time is repeated for both dataset rows and must be counted once per run. It excludes secondary evaluation. Per-level raw rollout recomputation was not performed.
+The dataset combines checkpoint exports from the 110 completed trainings. Validation checks unique method/seed/dataset/checkpoint keys, expected checkpoints, and consistent final digests. The `source_copy` field identifies the location of the recovered copy; it must not be interpreted as an independently verified original hardware assignment. The primary elapsed time is repeated for both dataset rows and must be counted once per run. It excludes secondary evaluation. Per-level raw rollout recomputation was not performed.
 
 Verified campaign identifiers:
 - SFL100k SHA-256: `063a0cc4d7975327c01192442f9ef996bd0f824f32454ae3ee2a628362aca205`
