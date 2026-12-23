@@ -1,0 +1,104 @@
+\begin{thebibliography}{10}
+
+\bibitem{azad2023clutr}
+Abdus~Salam Azad, Izzeddin Gur, Jasper Emhoff, Nathaniel Alexis, Aleksandra
+  Faust, Pieter Abbeel, and Ion Stoica.
+\newblock {CLUTR}: Curriculum learning via unsupervised task representation
+  learning.
+\newblock In {\em International Conference on Machine Learning}, 2023.
+
+\bibitem{coward2024jaxued}
+Samuel Coward, Michael Beukman, and Jakob Foerster.
+\newblock {JaxUED}: A simple and useable {UED} library in {Jax}.
+\newblock {\em arXiv preprint arXiv:2403.13091}, 2024.
+
+\bibitem{dennis2020emergent}
+Michael Dennis, Natasha Jaques, Eugene Vinitsky, Alexandre Bayen, Stuart
+  Russell, Andrew Critch, and Sergey Levine.
+\newblock Emergent complexity and zero-shot transfer via unsupervised
+  environment design.
+\newblock In {\em Advances in Neural Information Processing Systems},
+  volume~33, 2020.
+
+\bibitem{earle2021controllable}
+Sam Earle, Maria Edwards, Ahmed Khalifa, Philip Bontrager, and Julian Togelius.
+\newblock Learning controllable content generators.
+\newblock In {\em IEEE Conference on Games}, 2021.
+
+\bibitem{earle2024pcgrlplus}
+Sam Earle, Zehua Jiang, and Julian Togelius.
+\newblock {PCGRL+}: Scaling, control and generalization in reinforcement
+  learning level generators.
+\newblock In {\em IEEE Conference on Games}, 2024.
+
+\bibitem{garcin2024dred}
+Samuel Garcin, James Doran, Shangmin Guo, Christopher~G. Lucas, and Stefano~V.
+  Albrecht.
+\newblock {DRED}: Zero-shot transfer in reinforcement learning via
+  data-regularised environment design.
+\newblock In {\em International Conference on Machine Learning}, 2024.
+
+\bibitem{jiang2021replayguided}
+Minqi Jiang, Michael Dennis, Jack Parker-Holder, Jakob Foerster, Edward
+  Grefenstette, and Tim Rockt{\"a}schel.
+\newblock Replay-guided adversarial environment design.
+\newblock In {\em Advances in Neural Information Processing Systems},
+  volume~34, 2021.
+
+\bibitem{jiang2021plr}
+Minqi Jiang, Edward Grefenstette, and Tim Rockt{\"a}schel.
+\newblock Prioritized level replay.
+\newblock In {\em International Conference on Machine Learning}, 2021.
+
+\bibitem{khalifa2020pcgrl}
+Ahmed Khalifa, Philip Bontrager, Sam Earle, and Julian Togelius.
+\newblock {PCGRL}: Procedural content generation via reinforcement learning.
+\newblock In {\em AAAI Conference on Artificial Intelligence and Interactive
+  Digital Entertainment}, 2020.
+
+\bibitem{matiisen2020tscl}
+Tambet Matiisen, Avital Oliver, Taco Cohen, and John Schulman.
+\newblock Teacher-student curriculum learning.
+\newblock {\em IEEE Transactions on Neural Networks and Learning Systems},
+  31(9):3732--3740, 2020.
+
+\bibitem{parkerholder2022accel}
+Jack Parker-Holder, Minqi Jiang, Michael Dennis, Mikayel Samvelyan, Jakob
+  Foerster, Edward Grefenstette, and Tim Rockt{\"a}schel.
+\newblock Evolving curricula with regret-based environment design.
+\newblock In {\em International Conference on Machine Learning}, 2022.
+
+\bibitem{portelas2020alpgmm}
+R{\'e}my Portelas, C{\'e}dric Colas, Katja Hofmann, and Pierre-Yves Oudeyer.
+\newblock Teacher algorithms for curriculum learning of deep {RL} in
+  continuously parameterized environments.
+\newblock In {\em Proceedings of the Conference on Robot Learning}, volume 100
+  of {\em Proceedings of Machine Learning Research}, pages 835--853, 2020.
+
+\bibitem{rutherford2024noregrets}
+Alex Rutherford, Michael Beukman, Timon Willi, Bruno Lacerda, Nick Hawes, and
+  Jakob Foerster.
+\newblock No regrets: Investigating and improving regret approximations for
+  curriculum discovery.
+\newblock In {\em Advances in Neural Information Processing Systems},
+  volume~37, pages 16071--16101, 2024.
+
+\bibitem{schulman2016gae}
+John Schulman, Philipp Moritz, Sergey Levine, Michael Jordan, and Pieter
+  Abbeel.
+\newblock High-dimensional continuous control using generalized advantage
+  estimation.
+\newblock In {\em International Conference on Learning Representations}, 2016.
+
+\bibitem{schulman2017ppo}
+John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov.
+\newblock Proximal policy optimization algorithms.
+\newblock {\em arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem{tzannetos2023proximal}
+Georgios Tzannetos, B{\'a}rbara~Gomes Ribeiro, Parameswaran Kamalaruban, and
+  Adish Singla.
+\newblock Proximal curriculum for reinforcement learning agents.
+\newblock {\em Transactions on Machine Learning Research}, 2023.
+
+\end{thebibliography}
