@@ -1,13 +1,14 @@
 # Controllable Curriculum Generation for Reinforcement Learning through Learnability-Based Environment Design
 Andrea Catino — December 2026
 
-English research manuscript and reproducible aggregate analysis of the definitive CCG campaign (11 configurations, 10 seeds per configuration, 110 trained policies). Only the CCG campaign contributes numerical results. The two evaluation collections are SFL100k and TGS100k. The current manuscript is a complete research draft, not a venue-specific camera-ready submission.
+English research manuscript and reproducible aggregate analysis of the definitive CCG campaign (11 configurations, 10 seeds per configuration, 110 trained policies). Only the CCG campaign contributes numerical results. The two evaluation collections are SFL100k and TGS100k. The PDF is the final project manuscript.
 
 ## Build
 
 The compiled manuscript is available at [docs/paper.pdf](../paper.pdf). A standard TeX Live installation with TikZ, booktabs, lmodern, microtype, fancyhdr, hyperref, and the usual math packages is sufficient. In this directory:
 
 ```sh
+python3 render_tables.py
 latexmk -pdf main.tex
 # Alternatively:
 pdflatex main.tex
@@ -32,8 +33,7 @@ latexmk -pdf main.tex
 - `data/CCG_110_Run_Checkpoints.csv`: 1,540 checkpoint/dataset records (110 runs × 7 checkpoints × 2 collections). Contains seeds, mode, interaction accounting, runtime fields, nine metrics, and final checkpoint SHA-256. Rates in this input are proportions; reported tables express them as percentages. The CSV does not contain individual evaluation-level rollouts.
 - `data/final_summary.csv`: final means and 95% t confidence intervals across ten training seeds.
 - `data/paired_contrasts.csv`: matched-seed contrasts and nominal confidence intervals/tests; Holm-adjusted results for the specified exploratory family; exact paired sign-flip sensitivity tests.
-- `data/seed_efficiency.csv`: per-seed learning-curve integrals, thresholds, and common-budget analysis inputs.
-- `tables/`: generated LaTeX table fragments, including supplementary machine-generated AUC tabulations. 
+- `tables/`: generated LaTeX table fragments for the manuscript.
 - `figures/`: vector PDF plots used in the manuscript.
 
 The dataset combines checkpoint exports from the 110 completed trainings. Validation checks unique method/seed/dataset/checkpoint keys, expected checkpoints, and consistent final digests. The `source_copy` field identifies the location of the recovered copy; it must not be interpreted as an independently verified original hardware assignment. The primary elapsed time is repeated for both dataset rows and must be counted once per run. It excludes secondary evaluation. Per-level raw rollout recomputation was not performed.
@@ -46,4 +46,4 @@ Verified campaign identifiers:
 
 The analysis documents the mixed numerical-mode design; it does not claim that XLA itself was disabled. Nominal confidence intervals are not simultaneous intervals. For the Current-L versus F-max consolidation ranking comparison, the first five pairs mix modes and a standard-only comparison is reported separately.
 
-This archive does not include the external training repository, evaluation datasets, raw rollouts or model weights.
+The repository root documents how to generate the evaluation collections and train new policies from scratch. Raw rollouts and model weights are separate from the manuscript sources.
