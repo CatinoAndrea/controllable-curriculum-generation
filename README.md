@@ -34,6 +34,8 @@ python -m ccg.analyze --experiment artifacts/runs/quickstart
 
 ## Reproduce the study
 
+Read the [study manuscript](docs/paper.pdf) for the experimental results and their interpretation.
+
 The study configuration defines 11 methods and ablations, ten seeds each, a nominal budget of 300M PPO transitions per run, and seven checkpoints evaluated on both SFL100k and TGS100k.
 
 ```bash
